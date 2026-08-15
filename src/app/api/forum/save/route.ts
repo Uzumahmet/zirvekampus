@@ -21,10 +21,10 @@ export async function GET(request: Request) {
     }
 
     const { data } = await supabaseAdmin
-      .from('kaydedilen_forumlar')
+      .from('saved_forum_threads')
       .select('*')
-      .eq('kullanici_id', userId)
-      .eq('forum_id', forumId)
+      .eq('user_id', userId)
+      .eq('topic_id', forumId)
       .maybeSingle();
 
     return NextResponse.json({ saved: !!data });
@@ -52,27 +52,27 @@ export async function POST(request: Request) {
 
     // Var mı kontrol et
     const { data: existing } = await supabaseAdmin
-      .from('kaydedilen_forumlar')
+      .from('saved_forum_threads')
       .select('*')
-      .eq('kullanici_id', userId)
-      .eq('forum_id', forumId)
+      .eq('user_id', userId)
+      .eq('topic_id', forumId)
       .maybeSingle();
 
     if (existing) {
       // Kaydı kaldır
       await supabaseAdmin
-        .from('kaydedilen_forumlar')
+        .from('saved_forum_threads')
         .delete()
-        .eq('kullanici_id', userId)
-        .eq('forum_id', forumId);
+        .eq('user_id', userId)
+        .eq('topic_id', forumId);
 
       return NextResponse.json({ saved: false });
     } else {
       // Kaydet
       await supabaseAdmin
-        .from('kaydedilen_forumlar')
+        .from('saved_forum_threads')
         .insert({
-          kullanici_id: userId,
+          user_id: userId,
           forum_id: forumId,
         });
 

@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   try {
     // 1. Hedef kullanıcıyı bul
     const { data: targetUser, error: userError } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .select('id')
       .eq('username', username)
       .single();
@@ -37,28 +37,37 @@ export async function GET(request: NextRequest) {
     // 2. Takipçileri getir (followers)
     // yazar_takip.yazar_id === userId
     const { data: followersRaw, error: followersError } = await supabaseAdmin
-      .from('yazar_takip')
-      .select('kullanicilar!yazar_takip_takipci_id_fkey(id, username, display_name, avatar_url, bio, role)')
-      .eq('yazar_id', userId);
+      .from('user_follows')
+      .select('users!user_follows_follower_id_fkey(id, username, display_name, avatar_url, bio, role)')
+      .eq('author_id', userId);
 
     if (followersError) throw followersError;
 
     // 3. Takip ettiklerini getir (following)
-    // yazar_takip.takipci_id === userId
+    // yazar_takip.follower_id === userId
     const { data: followingRaw, error: followingError } = await supabaseAdmin
-      .from('yazar_takip')
-      .select('kullanicilar!yazar_takip_yazar_id_fkey(id, username, display_name, avatar_url, bio, role)')
-      .eq('takipci_id', userId);
+      .from('user_follows')
+      .select('users!user_follows_author_id_fkey(id, username, display_name, avatar_url, bio, role)')
+      .eq('follower_id', userId);
 
     if (followingError) throw followingError;
 
-    const followers = (followersRaw ?? [])
-      .map((f: any) => f.kullanicilar)
-      .filter(Boolean);
+    interface UserConnectionProfile {
+      id: string;
+      username: string;
+      display_name: string | null;
+      avatar_url: string | null;
+      bio: string | null;
+      role: string;
+    }
 
-    const following = (followingRaw ?? [])
-      .map((f: any) => f.kullanicilar)
-      .filter(Boolean);
+    const followers = ((followersRaw ?? [])
+      .map((f) => f.users)
+      .filter(Boolean) as unknown) as UserConnectionProfile[];
+
+    const following = ((followingRaw ?? [])
+      .map((f) => f.users)
+      .filter(Boolean) as unknown) as UserConnectionProfile[];
 
     // 4. Eğer istek atan kullanıcı giriş yapmışsa, listedeki kişileri takip edip etmediğini kontrol et
     const authHeader = request.headers.get('Authorization');
@@ -72,23 +81,23 @@ export async function GET(request: NextRequest) {
 
         // Kendi takip ettiklerimi çek
         const { data: myFollowingRaw } = await supabaseAdmin
-          .from('yazar_takip')
-          .select('yazar_id')
-          .eq('takipci_id', myUid);
+          .from('user_follows')
+          .select('author_id')
+          .eq('follower_id', myUid);
 
-        myFollowingIds = (myFollowingRaw ?? []).map((f) => f.yazar_id);
+        myFollowingIds = (myFollowingRaw ?? []).map((f) => f.author_id);
       } catch (err) {
         console.warn('[Connections API] Token doğrulanamadı, auth bilgisi yok sayılıyor:', err);
       }
     }
 
     // Listelere isFollowing etiketini ekle
-    const followersWithAuth = followers.map((u: any) => ({
+    const followersWithAuth = followers.map((u) => ({
       ...u,
       isFollowing: myFollowingIds.includes(u.id),
     }));
 
-    const followingWithAuth = following.map((u: any) => ({
+    const followingWithAuth = following.map((u) => ({
       ...u,
       isFollowing: myFollowingIds.includes(u.id),
     }));

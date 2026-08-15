@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     }
 
     const { data: user, error } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .select('email')
       .eq('username', username)
       .maybeSingle();

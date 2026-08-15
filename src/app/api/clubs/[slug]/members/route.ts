@@ -5,6 +5,7 @@ import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { extractBearerToken } from '@/lib/utils';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/clubs/[slug]/members
@@ -53,7 +54,7 @@ export async function GET(
     // 3. Üyeleri çek
     let query = supabaseAdmin
       .from('club_members')
-      .select('*, user:user_id(username, display_name, avatar_url, fakulte)')
+      .select('*, user:user_id(username, display_name, avatar_url, faculty)')
       .eq('club_id', club.id);
 
     // Yönetici değilse sadece onaylanmış üyeleri döner
@@ -65,8 +66,8 @@ export async function GET(
     if (membersErr) throw membersErr;
 
     return NextResponse.json({ members });
-  } catch (err: any) {
-    console.error('[Club Members GET] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Members GET] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Kulüp üyeleri listelenemedi' }, { status: 500 });
   }
 }
@@ -137,8 +138,8 @@ export async function POST(
     if (insertErr) throw insertErr;
 
     return NextResponse.json({ member: newMember });
-  } catch (err: any) {
-    console.error('[Club Members POST] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Members POST] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Kulübe katılma başvurusu yapılamadı' }, { status: 500 });
   }
 }
@@ -296,8 +297,8 @@ export async function PUT(
     }
 
     return NextResponse.json({ member: updatedMember });
-  } catch (err: any) {
-    console.error('[Club Members PUT] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Members PUT] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Üye güncellenemedi' }, { status: 500 });
   }
 }
@@ -366,8 +367,8 @@ export async function DELETE(
     if (deleteErr) throw deleteErr;
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    console.error('[Club Members DELETE] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Members DELETE] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Üye kulüpten çıkarılamadı' }, { status: 500 });
   }
 }

@@ -45,26 +45,27 @@ const config: Config = {
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
 
-        // Erciyes Marka Renkleri
-        erciyes: {
-          red: {
-            DEFAULT: '#e8272a',  // Parlak editorial kırmızı
-            50: '#fef2f2',
-            100: '#fee2e2',
-            200: '#fecaca',
-            300: '#fca5a5',
-            400: '#f87171',
-            500: '#e8272a',
-            600: '#c71f22',
-            700: '#a81b1e',    // Hover tonu
-            800: '#8a1518',
-            900: '#6b1012',
-            950: '#450a0a',
+        // ideora Marka Renkleri
+        brand: {
+          primary: {
+            DEFAULT: '#2563EB',
+            hover: '#1D4ED8',
+            50: '#EFF6FF',
+            100: '#DBEAFE',
+            200: '#BFDBFE',
+            300: '#93C5FD',
+            400: '#60A5FA',
+            500: '#2563EB',
+            600: '#1D4ED8',
+            700: '#1E40AF',
+            800: '#1E3A8A',
+            900: '#1E3A5F',
+            950: '#172554',
           },
-          gold: {
-            DEFAULT: '#f59e0b',
-            light: '#fbbf24',
-            dark: '#d97706',
+          accent: {
+            DEFAULT: '#7C3AED',
+            light: '#A78BFA',
+            dark: '#6D28D9',
           },
         },
 
@@ -94,7 +95,7 @@ const config: Config = {
         'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
         'fade-in': 'fadeIn 0.3s ease-out forwards',
         shimmer: 'shimmer 1.5s infinite',
-        'pulse-red': 'pulseRed 2s infinite',
+        'pulse-brand': 'pulseBrand 2s infinite',
         'slide-in-right': 'slideInRight 0.3s ease-out',
         'slide-in-left': 'slideInLeft 0.3s ease-out',
       },
@@ -112,8 +113,8 @@ const config: Config = {
           '0%': { backgroundPosition: '-200% center' },
           '100%': { backgroundPosition: '200% center' },
         },
-        pulseRed: {
-          '0%, 100%': { boxShadow: '0 0 0 0 rgba(185, 28, 28, 0.4)' },
+        pulseBrand: {
+          '0%, 100%': { boxShadow: '0 0 0 0 rgba(37, 99, 235, 0.4)' },
           '50%': { boxShadow: '0 0 0 8px transparent' },
         },
         slideInRight: {
@@ -132,9 +133,9 @@ const config: Config = {
 
       backgroundImage: {
         'gradient-hero': 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)',
-        'gradient-red': 'linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%)',
+        'gradient-brand': 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)',
         'gradient-card': 'linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%)',
-        'gradient-gold': 'linear-gradient(90deg, #f59e0b, #b91c1c)',
+        'gradient-accent': 'linear-gradient(90deg, #7C3AED, #2563EB)',
       },
 
       // Tasarım grid'i
@@ -147,8 +148,8 @@ const config: Config = {
       },
 
       boxShadow: {
-        'glow-red': '0 0 20px rgba(185, 28, 28, 0.25)',
-        'glow-gold': '0 0 20px rgba(245, 158, 11, 0.25)',
+        'glow-brand': '0 0 20px rgba(37, 99, 235, 0.25)',
+        'glow-accent': '0 0 20px rgba(124, 58, 237, 0.25)',
         'card-hover': '0 8px 30px rgba(0,0,0,0.3)',
       },
     },

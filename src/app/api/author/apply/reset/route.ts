@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     // Reddedilen başvuruyu tamamen sil veya durumunu sıfırla. 
     // En temiz yöntem silmek, böylece kullanıcı sıfırdan form doldurabilir.
     const { error } = await supabaseAdmin
-      .from('yazar_basvurulari')
+      .from('author_applications')
       .delete()
       .eq('user_id', userId)
       .eq('status', 'rejected');

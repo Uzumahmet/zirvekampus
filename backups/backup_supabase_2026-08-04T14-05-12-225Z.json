@@ -1,0 +1,196 @@
+{
+  "timestamp": "2026-08-04T14:05:00.613Z",
+  "project_url": "https://lgntnqhgimnqmgxgoqca.supabase.co",
+  "tables": {
+    "kullanicilar": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "yazar_konulari": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "yazar_takip": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "yazar_begeni": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "kaydedilen_makaleler": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "makaleler": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "konular": {
+      "status": "error",
+      "error": "Could not find the table 'public.konular' in the schema cache",
+      "data": []
+    },
+    "makale_konulari": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "makale_begeni": {
+      "status": "error",
+      "error": "Could not find the table 'public.makale_begeni' in the schema cache",
+      "data": []
+    },
+    "kulupler": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulupler' in the schema cache",
+      "data": []
+    },
+    "kulup_uyeleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_uyeleri' in the schema cache",
+      "data": []
+    },
+    "kulup_etkinlikleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_etkinlikleri' in the schema cache",
+      "data": []
+    },
+    "kulup_projeleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_projeleri' in the schema cache",
+      "data": []
+    },
+    "kulup_duyurulari": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_duyurulari' in the schema cache",
+      "data": []
+    },
+    "kulup_ekipleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_ekipleri' in the schema cache",
+      "data": []
+    },
+    "kulup_basvurulari": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_basvurulari' in the schema cache",
+      "data": []
+    },
+    "kulup_devir_talepleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_devir_talepleri' in the schema cache",
+      "data": []
+    },
+    "kulup_raporlari": {
+      "status": "error",
+      "error": "Could not find the table 'public.kulup_raporlari' in the schema cache",
+      "data": []
+    },
+    "projeler": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "proje_begenileri": {
+      "status": "error",
+      "error": "Could not find the table 'public.proje_begenileri' in the schema cache",
+      "data": []
+    },
+    "proje_yorumlar": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "proje_guncellemeleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.proje_guncellemeleri' in the schema cache",
+      "data": []
+    },
+    "proje_ekip_ilanlari": {
+      "status": "error",
+      "error": "Could not find the table 'public.proje_ekip_ilanlari' in the schema cache",
+      "data": []
+    },
+    "proje_ekip_basvurulari": {
+      "status": "error",
+      "error": "Could not find the table 'public.proje_ekip_basvurulari' in the schema cache",
+      "data": []
+    },
+    "proje_devir_talepleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.proje_devir_talepleri' in the schema cache",
+      "data": []
+    },
+    "forum_konulari": {
+      "status": "error",
+      "error": "Could not find the table 'public.forum_konulari' in the schema cache",
+      "data": []
+    },
+    "forum_gonderileri": {
+      "status": "error",
+      "error": "Could not find the table 'public.forum_gonderileri' in the schema cache",
+      "data": []
+    },
+    "forum_yorumlar": {
+      "status": "error",
+      "error": "Could not find the table 'public.forum_yorumlar' in the schema cache",
+      "data": []
+    },
+    "forum_begeniler": {
+      "status": "error",
+      "error": "Could not find the table 'public.forum_begeniler' in the schema cache",
+      "data": []
+    },
+    "koleksiyonlar": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "koleksiyon_ogeleri": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "bildirimler": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "kullanici_takip": {
+      "status": "error",
+      "error": "Could not find the table 'public.kullanici_takip' in the schema cache",
+      "data": []
+    },
+    "kullanici_engellemeleri": {
+      "status": "error",
+      "error": "Could not find the table 'public.kullanici_engellemeleri' in the schema cache",
+      "data": []
+    },
+    "sikayetler": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "sistem_ayarlari": {
+      "status": "error",
+      "error": "Could not find the table 'public.sistem_ayarlari' in the schema cache",
+      "data": []
+    },
+    "yazar_basvurulari": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    },
+    "rate_limits": {
+      "status": "success",
+      "count": 0,
+      "data": []
+    }
+  }
+}

@@ -24,12 +24,24 @@ export async function POST(request: NextRequest, { params }: Params) {
     const decoded = await verifyFirebaseToken(token);
     const userId = decoded.uid;
 
+    // Gönderi mi proje mi kontrol et
+    const { data: postData } = await supabaseAdmin
+      .from('posts')
+      .select('id')
+      .eq('id', projectId)
+      .maybeSingle();
+
+    const isPost = !!postData;
+    const likeTable = isPost ? 'post_likes' : 'project_likes';
+    const idField = isPost ? 'post_id' : 'project_id';
+    const targetTable = isPost ? 'gonderiler' : 'projeler';
+
     // Beğeni kaydının olup olmadığını kontrol et
     const { data: existingLike, error: checkError } = await supabaseAdmin
-      .from('proje_begeniler')
-      .select('kullanici_id')
-      .eq('project_id', projectId)
-      .eq('kullanici_id', userId)
+      .from(likeTable)
+      .select('user_id')
+      .eq(idField, projectId)
+      .eq('user_id', userId)
       .maybeSingle();
 
     if (checkError) throw checkError;
@@ -39,20 +51,20 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (existingLike) {
       // Beğeniyi geri al
       const { error: deleteError } = await supabaseAdmin
-        .from('proje_begeniler')
+        .from(likeTable)
         .delete()
-        .eq('project_id', projectId)
-        .eq('kullanici_id', userId);
+        .eq(idField, projectId)
+        .eq('user_id', userId);
 
       if (deleteError) throw deleteError;
       liked = false;
     } else {
       // Beğen
       const { error: insertError } = await supabaseAdmin
-        .from('proje_begeniler')
+        .from(likeTable)
         .insert({
-          project_id: projectId,
-          kullanici_id: userId,
+          [idField]: projectId,
+          user_id: userId,
         });
 
       if (insertError) throw insertError;
@@ -61,13 +73,13 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     // Toplam beğeni sayısını çek
     const { count: likeCount } = await supabaseAdmin
-      .from('proje_begeniler')
+      .from(likeTable)
       .select('*', { count: 'exact', head: true })
-      .eq('project_id', projectId);
+      .eq(idField, projectId);
 
-    // Projeler tablosundaki likes_count değerini güncelle
+    // İlgili tablodaki likes_count değerini güncelle
     await supabaseAdmin
-      .from('projeler')
+      .from(targetTable)
       .update({ likes_count: likeCount ?? 0 })
       .eq('id', projectId);
 

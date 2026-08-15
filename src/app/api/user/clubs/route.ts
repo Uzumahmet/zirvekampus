@@ -29,8 +29,8 @@ export async function GET(request: NextRequest) {
     if (error) throw error;
 
     return NextResponse.json({ memberships });
-  } catch (err: any) {
-    console.error('[User Clubs GET] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[User Clubs GET] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Üyelikler yüklenemedi' }, { status: 500 });
   }
 }

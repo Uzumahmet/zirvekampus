@@ -32,6 +32,8 @@ yarn-error.log*
 next-env.d.ts
 
 # Sadece yerel kalacak dosyalar (GitHub'a ve sunucuya gönderilmez)
+_agent_logs/
+_agent_history/
 TANITIM.md
 proje.cd
 storage.rules

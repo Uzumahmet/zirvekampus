@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { Github, Twitter, Instagram, Heart } from 'lucide-react';
 
 const footerLinks = {
@@ -6,19 +7,23 @@ const footerLinks = {
     { href: '/makale', label: 'Makaleler' },
     { href: '/kesfet', label: 'Keşfet' },
     { href: '/forum', label: 'Kampüs Forum' },
+    { href: '/kulupler', label: 'Kulüpler' },
+    { href: '/projeler', label: 'Projeler' },
     { href: '/basvuru', label: 'Yazar Ol' },
   ],
   topluluk: [
     { href: '/hakkimizda', label: 'Hakkımızda' },
+    { href: '/sss', label: 'Sıkça Sorulan Sorular (SSS)' },
     { href: '/iletisim', label: 'İletişim' },
-    { href: '/sozlesmeler/kvkk', label: 'KVKK ve Gizlilik Politikası' },
     { href: '/sozlesmeler/kullanici-sozlesmesi', label: 'Kullanıcı Sözleşmesi' },
+    { href: '/sozlesmeler/kvkk', label: 'KVKK Aydınlatma Metni' },
+    { href: '/sozlesmeler/gizlilik-politikasi', label: 'Gizlilik Politikası' },
   ],
 };
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border bg-card/50 mt-auto hidden md:block">
+    <footer className="border-t border-border bg-card/50 mt-auto pb-16 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
 
@@ -26,16 +31,16 @@ export default function Footer() {
           <div className="md:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
               <img
-                src="/logo_flat.svg"
-                alt="Zirve Kampüs"
+                src="/logo.png"
+                alt="ideora"
                 className="h-8 w-auto object-contain"
               />
               <span className="font-bold text-lg text-foreground">
-                Zirve<span className="text-erciyes-red">Kampüs</span>
+                ideora
               </span>
             </Link>
             <p className="text-sm text-muted-foreground max-w-sm leading-relaxed mb-4">
-              ZirveKampüs öğrenciler için bağımsız bir makale okuma, yazar keşfetme 
+              ideora öğrenciler için bağımsız bir makale okuma, yazar keşfetme 
               ve kampüs tartışma platformudur. Bilgi üret, fikir paylaş.
             </p>
             <p className="text-[10px] text-muted-foreground/60 leading-normal max-w-xs border-l border-border/80 pl-3">
@@ -56,14 +61,18 @@ export default function Footer() {
 
               {/* Logo Görsellerimiz */}
               <div className="flex items-center gap-3 border-l border-border/80 pl-3">
-                <img
-                  src="/logo_flat.svg"
-                  alt="Zirve Kampüs"
-                  className="h-7 w-auto object-contain opacity-70 hover:opacity-100 transition-opacity dark:invert"
-                />
-                <img
+                <Image
                   src="/logo.png"
-                  alt="Zirve Kampüs"
+                  alt="ideora"
+                  width={28}
+                  height={28}
+                  className="h-7 w-auto object-contain opacity-70 hover:opacity-100 transition-opacity"
+                />
+                <Image
+                  src="/logo2.png"
+                  alt="ideora"
+                  width={28}
+                  height={28}
                   className="h-7 w-auto object-contain opacity-70 hover:opacity-100 transition-opacity"
                 />
               </div>
@@ -78,7 +87,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted-foreground hover:text-foreground hover:text-erciyes-red transition-colors"
+                    className="text-sm text-muted-foreground hover:text-foreground hover:text-brand-primary transition-colors"
                   >
                     {link.label}
                   </Link>
@@ -95,7 +104,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted-foreground hover:text-foreground hover:text-erciyes-red transition-colors"
+                    className="text-sm text-muted-foreground hover:text-foreground hover:text-brand-primary transition-colors"
                   >
                     {link.label}
                   </Link>
@@ -108,11 +117,11 @@ export default function Footer() {
         {/* Alt Çizgi */}
         <div className="border-t border-border mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} ZirveKampüs. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} ideora. Tüm hakları saklıdır.
           </p>
           <p className="text-xs text-muted-foreground flex items-center gap-1">
-            ZirveKampüs bağımsız bir öğrenci projesidir
-            <Heart className="w-3 h-3 text-erciyes-red fill-erciyes-red ml-1" />
+            ideora bağımsız bir öğrenci projesidir
+            <Heart className="w-3 h-3 text-brand-primary fill-brand-primary ml-1" />
           </p>
         </div>
       </div>

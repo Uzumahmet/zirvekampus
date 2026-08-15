@@ -12,10 +12,21 @@ interface KoleksiyonaEkleButonuProps {
   className?: string;
 }
 
+interface CollectionOge {
+  oge_id: string;
+  oge_tipi?: string;
+}
+
+interface UserCollection {
+  id: string;
+  name: string;
+  ogeler?: CollectionOge[];
+}
+
 export default function KoleksiyonaEkleButonu({ itemId, itemType, className }: KoleksiyonaEkleButonuProps) {
   const { firebaseUser, isAuthenticated, isLoading, dbUser } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [cols, setCols] = useState<any[]>([]);
+  const [cols, setCols] = useState<UserCollection[]>([]);
   const [colsLoading, setColsLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -65,8 +76,8 @@ export default function KoleksiyonaEkleButonu({ itemId, itemType, className }: K
   }
 
   // Öğe koleksiyonda var mı kontrolü
-  const hasItem = (col: any) => {
-    return col.ogeler?.some((oge: any) => oge.oge_id === itemId);
+  const hasItem = (col: UserCollection): boolean => {
+    return Boolean(col.ogeler?.some((oge: CollectionOge) => oge.oge_id === itemId));
   };
 
   // Ekleme / Çıkarma işlemi
@@ -105,7 +116,7 @@ export default function KoleksiyonaEkleButonu({ itemId, itemType, className }: K
           className
         )}
       >
-        <FolderHeart className="w-3.5 h-3.5 text-erciyes-red" />
+        <FolderHeart className="w-3.5 h-3.5 text-brand-primary" />
         Koleksiyona Ekle
       </button>
 
@@ -117,7 +128,7 @@ export default function KoleksiyonaEkleButonu({ itemId, itemType, className }: K
           <div className="absolute right-0 mt-2 w-60 rounded-xl bg-card border border-border p-3 shadow-xl z-50 space-y-3">
             <div className="flex items-center justify-between text-xs border-b border-border pb-2">
               <span className="font-bold uppercase tracking-wider text-muted-foreground">Koleksiyonlarım</span>
-              {colsLoading && <Loader2 className="w-3 h-3 animate-spin text-erciyes-red" />}
+              {colsLoading && <Loader2 className="w-3 h-3 animate-spin text-brand-primary" />}
             </div>
 
             {colsLoading && cols.length === 0 ? (
@@ -127,7 +138,7 @@ export default function KoleksiyonaEkleButonu({ itemId, itemType, className }: K
                 <p className="text-[10px] text-muted-foreground">Koleksiyonunuz bulunmuyor.</p>
                 <Link
                   href={`/${dbUser?.username || firebaseUser?.displayName}`}
-                  className="inline-block text-[10px] font-bold text-erciyes-red hover:underline"
+                  className="inline-block text-[10px] font-bold text-brand-primary hover:underline"
                 >
                   Profilinden oluştur +
                 </Link>
@@ -143,7 +154,7 @@ export default function KoleksiyonaEkleButonu({ itemId, itemType, className }: K
                       disabled={isPending}
                       className={cn(
                         'w-full flex items-center justify-between p-2 rounded-lg text-xs hover:bg-secondary transition-colors text-left',
-                        added && 'bg-erciyes-red/5 text-erciyes-red font-semibold'
+                        added && 'bg-brand-primary/5 text-brand-primary font-semibold'
                       )}
                     >
                       <span className="truncate pr-2">{col.name}</span>

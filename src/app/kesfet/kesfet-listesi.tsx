@@ -1,15 +1,32 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Search, Loader2, GraduationCap, X, FolderCode, BookOpen, Heart, Eye, Repeat, Trash2, MessageSquare, Users } from 'lucide-react';
-import YazarKart from '@/components/author/yazar-kart';
-import type { YazarProfile, ProjeWithAuthor, MakaleWithAuthor } from '@/types';
-import { useAuth } from '@/app/providers';
-import { useTranslation } from '@/lib/i18n/LanguageContext';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Search,
+  Loader2,
+  GraduationCap,
+  X,
+  FolderCode,
+  BookOpen,
+  Heart,
+  Eye,
+  MessageSquare,
+  Users,
+  User,
+  Sparkles,
+  Tag,
+  Video,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/app/providers';
+import { useTranslation } from '@/lib/i18n/LanguageContext';
+import { useModals } from '@/context/modal-context';
+import { useToast } from '@/components/ui/toast';
+import { FeedVideo } from '@/components/video/feed-video';
 
 const ERU_FAKULTELERI = [
   'Mühendislik Fakültesi',
@@ -29,603 +46,647 @@ const ERU_FAKULTELERI = [
   'Turizm Fakültesi',
   'Veteriner Fakültesi',
   'Ziraat Fakültesi',
-  'Havacılık ve Uzay Bilimleri Fakültesi'
+  'Havacılık ve Uzay Bilimleri Fakültesi',
 ];
 
-interface Props {
-  kullanicilar: YazarProfile[];
-  projeler: any[];
-  makaleler: any[];
-  gonderiler?: any[];
-  clubs?: any[];
-}
+const POPULER_ETIKETLER = [
+  '#yapayzeka',
+  '#yazılım',
+  '#tasarım',
+  '#teknofest',
+  '#proje',
+  '#mühendislik',
+  '#kampüs',
+  '#etkinlik',
+];
 
-export default function KesfetListesi({ kullanicilar, projeler, makaleler, gonderiler = [], clubs = [] }: Props) {
-  const { firebaseUser, isAuthenticated, dbUser } = useAuth();
+type CategoryFilter = 'all' | 'project' | 'post' | 'article' | 'user' | 'club';
+
+export default function KesfetListesi() {
+  const { firebaseUser } = useAuth();
   const { t } = useTranslation();
-  
-  // Tablar: 'posts' (Gönderiler), 'grid' (Görsel Keşfet), 'people' (Öğrencileri Ara), 'clubs' (Kulüpler)
-  const [activeTab, setActiveTab] = useState<'posts' | 'grid' | 'people' | 'clubs'>('posts');
-  
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { openPostDetail } = useModals();
+  const { toast } = useToast();
+
+  // State
   const [query, setQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [seciliFakulte, setSeciliFakulte] = useState('');
-  const [myFollowingIds, setMyFollowingIds] = useState<string[]>([]);
-  const [loadingFollows, setLoadingFollows] = useState(false);
-  
-  // Client-side kullanıcı listesi (server props veya API'den)
-  const [kullanicilarList, setKullanicilarList] = useState<YazarProfile[]>(kullanicilar);
-  const [loadingUsers, setLoadingUsers] = useState(false);
 
-  // 'people' tabuna geçilince kullanıcıları API'den de çek (ISR cache boş gelirse)
+  const [items, setItems] = useState<Record<string, any>[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+
+  const [activeHeartPostId, setActiveHeartPostId] = useState<string | null>(null);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  // URL parametresi ile arama (ör. ?q=#yapayzeka)
   useEffect(() => {
-    if (activeTab === 'people') {
-      // Eğer server'dan veri geldiyse tekrar çekme
-      if (kullanicilar.length > 0 && kullanicilarList.length > 0) return;
-      setLoadingUsers(true);
-      fetch('/api/users/kesfet')
-        .then(res => res.ok ? res.json() : null)
-        .then(data => {
-          if (data && Array.isArray(data)) {
-            setKullanicilarList(data);
-          }
-        })
-        .catch(e => console.error('[Keşfet] API kullanıcı fetch hatası:', e))
-        .finally(() => setLoadingUsers(false));
+    const urlQuery = searchParams.get('q');
+    if (urlQuery) {
+      setQuery(urlQuery);
     }
-  }, [activeTab]);
+  }, [searchParams]);
 
-  // Server'dan gelen kullanıcılar değişirse güncelle
-  useEffect(() => {
-    if (kullanicilar.length > 0) {
-      setKullanicilarList(kullanicilar);
-    }
-  }, [kullanicilar]);
+  // Feed Verisi Çekme Fonksiyonu
+  const fetchFeed = useCallback(
+    async (targetPage: number, reset: boolean = false) => {
+      if (isLoading) return;
+      setIsLoading(true);
 
-  // Giriş yapmış kullanıcının kendi takip ettiği kişileri çek
+      try {
+        const params = new URLSearchParams({
+          page: targetPage.toString(),
+          limit: '18',
+          type: activeCategory,
+        });
+
+        if (query.trim()) params.set('q', query.trim());
+        if (seciliFakulte) params.set('faculty', seciliFakulte);
+
+        const res = await fetch(`/api/kesfet/feed?${params.toString()}`);
+        if (!res.ok) throw new Error('API Hatası');
+
+        const data = await res.json();
+
+        setItems((prev) => (reset ? data.items || [] : [...prev, ...(data.items || [])]));
+        setHasMore(data.hasMore);
+        setPage(targetPage);
+      } catch (err) {
+        console.error('[Keşfet] Yükleme hatası:', err);
+      } finally {
+        setIsLoading(false);
+        setIsInitialLoading(false);
+      }
+    },
+    [activeCategory, query, seciliFakulte, isLoading]
+  );
+
+  // Kategori, arama veya fakülte değişince sıfırla ve yeniden yükle
   useEffect(() => {
-    if (isAuthenticated && dbUser) {
-      const fetchFollowings = async () => {
-        setLoadingFollows(true);
-        try {
-          const headers: Record<string, string> = { Authorization: `Bearer ${firebaseUser?.idToken}` };
-          const res = await fetch(`/api/user/connections?username=${dbUser.username}`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            const ids = (data.following ?? []).map((u: any) => u.id);
-            setMyFollowingIds(ids);
-          }
-        } catch (e) {
-          console.error(e);
-        } finally {
-          setLoadingFollows(false);
+    const timer = setTimeout(() => {
+      setIsInitialLoading(true);
+      fetchFeed(1, true);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [activeCategory, query, seciliFakulte]);
+
+  // Infinite Scroll Observer
+  useEffect(() => {
+    if (!hasMore || isLoading) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchFeed(page + 1, false);
         }
-      };
-      fetchFollowings();
+      },
+      { threshold: 0.15 }
+    );
+
+    const currentObserverRef = observerRef.current;
+    if (currentObserverRef) observer.observe(currentObserverRef);
+
+    return () => {
+      if (currentObserverRef) observer.unobserve(currentObserverRef);
+    };
+  }, [hasMore, isLoading, page, fetchFeed]);
+
+  // Gönderi/Proje Beğeni İşleyicisi
+  const handleLikeItem = async (itemId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!firebaseUser) {
+      toast('Beğenmek için giriş yapmalısınız.', 'warning');
+      return;
     }
-  }, [isAuthenticated, dbUser, firebaseUser]);
 
-  // Gönderi Eyaletleri ve İşleyicileri
-  const [postsList, setPostsList] = useState<any[]>(gonderiler);
-  const [repostStatusMap, setRepostStatusMap] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    setPostsList(gonderiler);
-  }, [gonderiler]);
-
-  const handleLikePost = async (postId: string) => {
-    if (!firebaseUser) return;
     try {
       const res = await fetch('/api/projects/like', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${firebaseUser.idToken}`
+          Authorization: `Bearer ${firebaseUser.idToken}`,
         },
-        body: JSON.stringify({ projectId: postId })
+        body: JSON.stringify({ projectId: itemId }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        setPostsList((prev) =>
-          prev.map((p) => {
-            if (p.id === postId) {
+        setItems((prev) =>
+          prev.map((item) => {
+            if (item.id === itemId) {
               return {
-                ...p,
-                likes_count: data.liked ? p.likes_count + 1 : Math.max(0, p.likes_count - 1),
-                liked_by_me: data.liked
+                ...item,
+                likes_count:
+                  data.likes_count !== undefined
+                    ? data.likes_count
+                    : data.liked
+                    ? (item.likes_count || 0) + 1
+                    : Math.max(0, (item.likes_count || 0) - 1),
+                liked_by_me: data.liked,
               };
             }
-            return p;
+            return item;
           })
         );
       }
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error(err);
     }
   };
 
-  const handleRepostItem = async (ogeId: string, ogeTipi: 'article' | 'forum' | 'project') => {
-    if (!firebaseUser) {
-      alert('Yeniden paylaşmak için giriş yapmalısınız.');
-      return;
-    }
-
-    try {
-      const res = await fetch('/api/user/repost', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${firebaseUser.idToken}`
-        },
-        body: JSON.stringify({ ogeId, ogeTipi })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        const key = `${ogeTipi}-${ogeId}`;
-        setRepostStatusMap((prev) => ({
-          ...prev,
-          [key]: data.reposted
-        }));
-        alert(data.reposted ? 'Yeniden paylaşıldı!' : 'Yeniden paylaşım kaldırıldı.');
-      }
-    } catch (e) {
-      console.error(e);
+  // Bento Span sınıflarını hesaplama
+  const getBentoSpanClass = (spanPattern: string) => {
+    switch (spanPattern) {
+      case '2x3':
+        return 'col-span-1 md:col-span-2 row-span-2 md:row-span-3 min-h-[300px] md:min-h-[420px]';
+      case '3x2':
+        return 'col-span-1 md:col-span-3 row-span-1 md:row-span-2 min-h-[220px] md:min-h-[300px]';
+      case '2x2':
+        return 'col-span-1 md:col-span-2 row-span-2 min-h-[260px] md:min-h-[360px]';
+      case '4x5':
+        return 'col-span-1 md:col-span-2 row-span-2 md:row-span-3 min-h-[320px] md:min-h-[450px]';
+      case '1x1':
+      default:
+        return 'col-span-1 row-span-1 min-h-[180px] md:min-h-[220px]';
     }
   };
-
-  const handleDeletePost = async (postId: string) => {
-    if (!confirm('Bu gönderiyi silmek istediğinizden emin misiniz?')) return;
-    if (!firebaseUser) return;
-
-    try {
-      const res = await fetch(`/api/projects?id=${postId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${firebaseUser.idToken}` }
-      });
-
-      if (res.ok) {
-        setPostsList((prev) => prev.filter((p) => p.id !== postId));
-      } else {
-        alert('Gönderi silinemedi.');
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  // ─── 1. KİŞİSELLEŞTİRİLMİŞ GÖRSEL KEŞFET ALGORİTMASI ────────────────
-  const personalizedGrid = useMemo(() => {
-    // Projeleri ve makaleleri tek bir listede topla
-    const allItems = [
-      ...projeler.map(p => ({ ...p, itemType: 'project' as const })),
-      ...makaleler.map(m => ({ ...m, itemType: 'article' as const }))
-    ];
-
-    // Algoritma: Giriş yapan kullanıcının fakültesine uyan içerikler önce,
-    // sonra görüntülenme sayısı yüksek olan trendler.
-    return allItems.sort((a, b) => {
-      const userFaculty = dbUser?.fakulte;
-
-      if (userFaculty) {
-        const aMatches = a.fakulte === userFaculty || a.author?.fakulte === userFaculty;
-        const bMatches = b.fakulte === userFaculty || b.author?.fakulte === userFaculty;
-
-        if (aMatches && !bMatches) return -1;
-        if (!aMatches && bMatches) return 1;
-      }
-
-      // İkincil kriter: Popülerlik (Views)
-      return (b.views_count || 0) - (a.views_count || 0);
-    });
-  }, [projeler, makaleler, dbUser]);
-
-  // ─── 2. KULLANICI ARAMA FİLTRESİ ──────────────────────────────────
-  const filteredUsers = useMemo(() => {
-    // Sadece kendini hariç tut - takip ettiklerini de göster (badge ile ayrışır)
-    let list = kullanicilarList.filter((u) => u.id !== dbUser?.id);
-
-    if (seciliFakulte) {
-      list = list.filter(u => u.fakulte === seciliFakulte);
-    }
-
-    if (query.trim()) {
-      const q = query.toLowerCase().trim();
-      list = list.filter(
-        (u) =>
-          u.username?.toLowerCase().includes(q) ||
-          (u.display_name ?? '').toLowerCase().includes(q) ||
-          (u.bio ?? '').toLowerCase().includes(q)
-      );
-    }
-
-    return list;
-  }, [kullanicilarList, query, seciliFakulte, dbUser]);
 
   return (
-    <div className="space-y-8">
-      {/* Keşfet Alt Sekmeleri (Tab Switcher) */}
-      <div className="flex border-b border-border/60 max-w-xl mx-auto justify-center mb-8 bg-secondary/20 p-1.5 rounded-2xl">
-        <button
-          onClick={() => setActiveTab('posts')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${
-            activeTab === 'posts'
-              ? 'bg-card text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <MessageSquare className="w-4 h-4 text-erciyes-red" />
-          Gönderiler
-        </button>
-        <button
-          onClick={() => setActiveTab('grid')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${
-            activeTab === 'grid'
-              ? 'bg-card text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <FolderCode className="w-4 h-4 text-emerald-500" />
-          Proje & Makale
-        </button>
-        <button
-          onClick={() => setActiveTab('people')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${
-            activeTab === 'people'
-              ? 'bg-card text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Search className="w-4 h-4 text-cyan-500" />
-          {t('explore.tabUsers')}
-        </button>
-        <button
-          onClick={() => setActiveTab('clubs')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${
-            activeTab === 'clubs'
-              ? 'bg-card text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Users className="w-4 h-4 text-purple-500" />
-          Kulüpler
-        </button>
+    <div className="space-y-6">
+      {/* ─── 1. SAYFA İÇİ CANLI ARAMA ÇUBUĞU ─────────────────────────────── */}
+      <div className="relative max-w-3xl mx-auto">
+        <div className="relative flex items-center">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground">
+            <Search className="w-5 h-5 text-brand-primary" />
+          </div>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Proje, gönderi, makale, öğrenci veya kulüp ara... (Ör: #yapayzeka, Erciyes Tıp)"
+            className="w-full pl-12 pr-12 py-3.5 rounded-2xl border border-border/80 bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-primary/40 focus:border-brand-primary shadow-sm transition-all duration-300 text-sm"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery('')}
+              className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-secondary"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* ─── TAB: GÖNDERİLER ────────────────────────────────────────────── */}
-      {activeTab === 'posts' && (
-        <div className="space-y-6 max-w-2xl mx-auto">
-          {postsList.length === 0 ? (
-            <div className="text-center py-20 text-muted-foreground bg-card border border-border rounded-2xl">
-              <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30 animate-pulse text-erciyes-red" />
-              <p className="font-semibold">Kampüste henüz paylaşılmış bir gönderi yok.</p>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {postsList.map((post) => {
-                const authorName = post.author?.display_name ?? post.author?.username ?? 'Öğrenci';
-                const initials = authorName.slice(0, 2).toUpperCase();
-                const isPostLiked = post.liked_by_me;
-                const shownFaculty = post.author?.fakulte;
+      {/* ─── 2. SADE & TEK İKONLU KATEGORİ ÇİPLERİ (MINIMAL PILL FILTERS) ─── */}
+      <div className="space-y-3">
+        {/* Ana Kategori Çipleri - Çift logolar kaldırıldı, sadeleştirildi */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none justify-start md:justify-center px-1">
+          <button
+            onClick={() => setActiveCategory('all')}
+            className={cn(
+              'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 border',
+              activeCategory === 'all'
+                ? 'bg-brand-primary text-white border-brand-primary shadow-md shadow-brand-primary/20 scale-[1.02]'
+                : 'bg-card text-muted-foreground border-border hover:border-brand-primary/40 hover:text-foreground'
+            )}
+          >
+            <Sparkles className="w-4 h-4" />
+            Tümü
+          </button>
 
-                return (
-                  <article
-                    key={post.id}
-                    className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-sm hover:border-border/80 transition-all duration-300"
-                  >
-                    {/* Üst Yazar Bilgisi */}
-                    <div className="flex items-center justify-between gap-3">
-                      <Link href={`/${post.author?.username}`} className="flex items-center gap-2.5 group">
-                        {post.author?.avatar_url ? (
-                          <Image
-                            src={post.author.avatar_url}
-                            alt={authorName}
-                            width={38}
-                            height={38}
-                            className="rounded-full border border-border object-cover"
-                          />
-                        ) : (
-                          <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center font-bold text-muted-foreground uppercase text-xs border border-border">
-                            {initials}
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-bold text-xs text-foreground group-hover:text-erciyes-red transition-colors leading-tight">
-                            {authorName}
-                          </p>
-                          <p className="text-[9px] text-muted-foreground mt-0.5">
-                            @{post.author?.username} • {shownFaculty || 'Zirve Kampüs'}
-                          </p>
-                        </div>
-                      </Link>
+          <button
+            onClick={() => setActiveCategory('project')}
+            className={cn(
+              'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 border',
+              activeCategory === 'project'
+                ? 'bg-emerald-500 text-white border-emerald-500 shadow-md shadow-emerald-500/20 scale-[1.02]'
+                : 'bg-card text-muted-foreground border-border hover:border-emerald-500/40 hover:text-foreground'
+            )}
+          >
+            <FolderCode className="w-4 h-4 text-emerald-400" />
+            Projeler
+          </button>
 
-                      {(dbUser?.id === post.author?.id || dbUser?.role === 'admin' || dbUser?.role === 'editor') && (
-                        <button
-                          onClick={() => handleDeletePost(post.id)}
-                          className="p-1.5 rounded-lg border border-border/60 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
-                          title="Gönderiyi Sil"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+          <button
+            onClick={() => setActiveCategory('post')}
+            className={cn(
+              'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 border',
+              activeCategory === 'post'
+                ? 'bg-brand-primary text-white border-brand-primary shadow-md shadow-brand-primary/20 scale-[1.02]'
+                : 'bg-card text-muted-foreground border-border hover:border-brand-primary/40 hover:text-foreground'
+            )}
+          >
+            <MessageSquare className="w-4 h-4 text-cyan-400" />
+            Gönderiler
+          </button>
 
-                    {/* Gönderi İçeriği */}
-                    <p className="text-xs text-muted-foreground leading-relaxed break-words font-sans">
-                      {post.description}
-                    </p>
+          <button
+            onClick={() => setActiveCategory('article')}
+            className={cn(
+              'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 border',
+              activeCategory === 'article'
+                ? 'bg-blue-500 text-white border-blue-500 shadow-md shadow-blue-500/20 scale-[1.02]'
+                : 'bg-card text-muted-foreground border-border hover:border-blue-500/40 hover:text-foreground'
+            )}
+          >
+            <BookOpen className="w-4 h-4 text-blue-400" />
+            Makaleler
+          </button>
 
-                    {/* Ekli Görseller */}
-                    {post.image_urls && post.image_urls.length > 0 && (
-                      <div className={cn(
-                        "w-full overflow-hidden bg-black rounded-xl border border-border/50",
-                        post.image_urls.length === 1 ? "" : "grid grid-cols-2 gap-0.5"
-                      )}>
-                        {post.image_urls.map((img: string, idx: number) => (
-                          <div
-                            key={idx}
-                            className={cn(
-                              "relative bg-secondary/30 w-full overflow-hidden",
-                              post.image_urls.length === 1
-                                ? (post.aspect_ratio === '4:5'
-                                    ? "aspect-[4/5] max-h-[500px]"
-                                    : post.aspect_ratio === '9:16'
-                                      ? "aspect-[9/16] max-h-[600px]"
-                                      : "aspect-square")
-                                : "aspect-square"
-                            )}
-                          >
-                            <img src={img} alt="Gönderi Resmi" className="w-full h-full object-cover absolute inset-0" />
-                          </div>
-                        ))}
-                      </div>
-                    )}
+          <button
+            onClick={() => setActiveCategory('user')}
+            className={cn(
+              'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 border',
+              activeCategory === 'user'
+                ? 'bg-cyan-500 text-white border-cyan-500 shadow-md shadow-cyan-500/20 scale-[1.02]'
+                : 'bg-card text-muted-foreground border-border hover:border-cyan-500/40 hover:text-foreground'
+            )}
+          >
+            <User className="w-4 h-4 text-cyan-300" />
+            Öğrenciler
+          </button>
 
-                    {/* Alt Etkileşimler */}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/40 pt-2 px-1">
-                      <div className="flex items-center gap-4">
-                        <button
-                          onClick={() => handleLikePost(post.id)}
-                          className={cn(
-                            'flex items-center gap-1 font-bold transition-colors',
-                            isPostLiked ? 'text-destructive' : 'hover:text-destructive'
-                          )}
-                        >
-                          <Heart className={cn('w-4 h-4', isPostLiked && 'fill-current')} />
-                          <span>{post.likes_count}</span>
-                        </button>
-
-                        <button
-                          onClick={() => handleRepostItem(post.id, 'project')}
-                          className={cn(
-                            'flex items-center gap-1 font-bold transition-colors hover:text-erciyes-gold',
-                            repostStatusMap[`project-${post.id}`] && 'text-erciyes-gold'
-                          )}
-                        >
-                          <Repeat className="w-4 h-4" />
-                          <span>Repost</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+          <button
+            onClick={() => setActiveCategory('club')}
+            className={cn(
+              'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 border',
+              activeCategory === 'club'
+                ? 'bg-purple-500 text-white border-purple-500 shadow-md shadow-purple-500/20 scale-[1.02]'
+                : 'bg-card text-muted-foreground border-border hover:border-purple-500/40 hover:text-foreground'
+            )}
+          >
+            <Users className="w-4 h-4 text-purple-400" />
+            Kulüpler
+          </button>
         </div>
-      )}
 
-      {/* ─── TAB 1: INSTAGRAM STİLİ GÖRSEL KEŞFET GRID'İ ────────────────── */}
-      {activeTab === 'grid' && (
-        <div className="space-y-6 max-w-6xl mx-auto">
-          {personalizedGrid.length === 0 ? (
-            <div className="text-center py-20 text-muted-foreground">
-              <p>{t('explore.noResults')}</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-[180px] md:auto-rows-[220px]">
-              {personalizedGrid.map((item, idx) => {
-                const isProject = item.itemType === 'project';
-                const href = isProject ? `/projeler/${item.id}` : `/makale/${item.slug}`;
-                const title = item.title;
-                const image = isProject ? item.image_urls?.[0] : item.cover_image;
-                const authorName = item.author?.display_name ?? item.author?.username ?? 'Öğrenci';
-                
-                // Instagram Explore stili: her 5. veya 9. öğe büyük (2 satır kaplasın)
-                const isLarge = idx % 7 === 1 || idx % 7 === 5;
-
-                return (
-                  <Link
-                    key={`${item.itemType}-${item.id}`}
-                    href={href}
-                    className={`group relative rounded-2xl overflow-hidden bg-secondary border border-border/40 hover:border-erciyes-red/35 transition-all duration-300 shadow-sm ${
-                      isLarge ? 'row-span-2 col-span-1 md:col-span-2 md:row-span-2' : ''
-                    }`}
-                  >
-                    {image ? (
-                      <Image
-                        src={image}
-                        alt={title}
-                        fill
-                        className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-secondary/50">
-                        {isProject ? <FolderCode className="w-8 h-8 text-muted-foreground/75 mb-2" /> : <BookOpen className="w-8 h-8 text-muted-foreground/75 mb-2" />}
-                        <p className="text-[10px] font-semibold text-muted-foreground uppercase">{isProject ? t('nav.projects') : t('nav.articles')}</p>
-                      </div>
-                    )}
-
-                    {/* Dark gradient overlay on hover */}
-                    <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 z-10 text-white">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-erciyes-red mb-1 flex items-center gap-1">
-                        {isProject ? <FolderCode className="w-3 h-3" /> : <BookOpen className="w-3 h-3" />}
-                        {isProject ? t('nav.projects') : t('nav.articles')}
-                      </span>
-                      <h4 className="font-bold text-xs md:text-sm line-clamp-2 leading-snug mb-2">
-                        {title}
-                      </h4>
-                      
-                      <div className="flex items-center justify-between border-t border-white/20 pt-2 text-[10px] text-white/80">
-                        <span className="truncate">@{item.author?.username}</span>
-                        <div className="flex items-center gap-2.5 flex-shrink-0">
-                          {isProject ? (
-                            <span className="flex items-center gap-0.5"><Heart className="w-3 h-3 text-red-500 fill-current" />{item.likes_count}</span>
-                          ) : (
-                            <span className="flex items-center gap-0.5"><Eye className="w-3 h-3" />{item.views_count}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ─── TAB 2: ÖĞRENCİ ARAMA VE TAKİPLEŞME ─────────────────────────── */}
-      {activeTab === 'people' && (
-        <div className="space-y-6">
-          {/* Arama & Filtreleme Arayüzü */}
-          <div className="flex flex-col md:flex-row items-center gap-4 justify-between max-w-4xl mx-auto mb-12">
-            {/* Arama Çubuğu */}
-            <div className="relative flex-1 w-full">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Search className="h-5 w-5 text-muted-foreground" />
-              </div>
-              <input
-                type="search"
-                placeholder="Kullanıcı adıyla veya isimle öğrencileri ara..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="w-full pl-11 pr-10 py-3.5 rounded-2xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-erciyes-red/40 focus:border-erciyes-red/40 shadow-sm transition-all duration-300 text-sm"
-              />
-              {loadingFollows && (
-                <div className="absolute inset-y-0 right-3 flex items-center">
-                  <Loader2 className="h-4 w-4 animate-spin text-erciyes-red" />
-                </div>
-              )}
-            </div>
-
-            {/* Fakülte Filtreleyici Dropdown */}
-            <div className="relative w-full md:w-72 flex-shrink-0">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <GraduationCap className="h-5 w-5 text-muted-foreground" />
-              </div>
-              <select
-                value={seciliFakulte}
-                onChange={(e) => setSeciliFakulte(e.target.value)}
-                className="w-full pl-11 pr-10 py-3.5 rounded-2xl border border-border bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-erciyes-red/40 focus:border-erciyes-red/40 shadow-sm transition-all duration-300 text-sm appearance-none cursor-pointer"
+        {/* Fakülte Filtresi Dropdown & Popüler Etiket Çipleri */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-secondary/30 p-2.5 rounded-2xl border border-border/50 max-w-5xl mx-auto">
+          {/* Popüler Etiketler */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 max-w-full md:max-w-2xl">
+            <span className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1 pr-1">
+              <Tag className="w-3 h-3 text-brand-primary" /> Trendler:
+            </span>
+            {POPULER_ETIKETLER.map((tag) => (
+              <button
+                key={tag}
+                onClick={() => setQuery(tag)}
+                className={cn(
+                  'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap border',
+                  query === tag
+                    ? 'bg-brand-primary/20 text-brand-primary border-brand-primary/40'
+                    : 'bg-card hover:bg-secondary text-muted-foreground hover:text-foreground border-border/50'
+                )}
               >
-                <option value="">{t('explore.allFaculties')}</option>
-                {ERU_FAKULTELERI.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-              {seciliFakulte && (
-                <button
-                  onClick={() => setSeciliFakulte('')}
-                  className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+                {tag}
+              </button>
+            ))}
           </div>
 
-          {loadingUsers ? (
-            <div className="flex flex-col items-center justify-center py-20 gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-erciyes-red" />
-              <p className="text-sm text-muted-foreground font-medium">Öğrenciler yükleniyor...</p>
-            </div>
-          ) : filteredUsers.length === 0 ? (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-center py-20 text-muted-foreground"
+          {/* Fakülte Seçimi */}
+          <div className="relative min-w-[200px] flex-shrink-0">
+            <select
+              value={seciliFakulte}
+              onChange={(e) => setSeciliFakulte(e.target.value)}
+              className="w-full pl-8 pr-8 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-brand-primary text-xs appearance-none cursor-pointer"
             >
-              <p className="text-lg font-medium">{t('explore.noResults')}</p>
-              <p className="text-sm mt-1">Farklı bir arama terimi veya fakülte seçmeyi deneyin.</p>
-            </motion.div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredUsers.map((user, index) => {
-                const isMe = user.id === dbUser?.id;
-                const shownFaculty = (user.fakulte_gizli && !isMe) ? null : user.fakulte;
+              <option value="">{t('explore.allFaculties')}</option>
+              {ERU_FAKULTELERI.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+            <GraduationCap className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            {seciliFakulte && (
+              <button
+                onClick={() => setSeciliFakulte('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
 
-                const maskedUser = {
-                  ...user,
-                  fakulte: shownFaculty
-                };
-
-                return (
-                  <YazarKart
-                    key={user.id}
-                    yazar={maskedUser}
-                    index={index}
-                    baslangicTakip={myFollowingIds.includes(user.id)}
-                    hideRoleBadge={true}
-                  />
-                );
-              })}
-            </div>
+      {/* ─── 3. INSTAGRAM & PINTEREST STİLİ BENTO GRID ───────────────────── */}
+      {isInitialLoading ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 py-8">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div
+              key={i}
+              className={cn(
+                'rounded-2xl bg-card border border-border/40 animate-pulse min-h-[200px]',
+                i % 5 === 1 ? 'row-span-2 col-span-2 min-h-[360px]' : ''
+              )}
+            />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="text-center py-20 bg-card border border-border rounded-3xl p-8 space-y-3">
+          <Sparkles className="w-10 h-10 mx-auto text-brand-primary opacity-40 animate-pulse" />
+          <p className="font-bold text-base text-foreground">Aramanıza uygun bir içerik bulunamadı.</p>
+          <p className="text-xs text-muted-foreground">
+            Farklı anahtar kelimeler aramayı veya filtreleri temizlemeyi deneyin.
+          </p>
+          {(query || seciliFakulte || activeCategory !== 'all') && (
+            <button
+              onClick={() => {
+                setQuery('');
+                setSeciliFakulte('');
+                setActiveCategory('all');
+              }}
+              className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-primary/10 text-brand-primary font-bold text-xs hover:bg-brand-primary/20 transition-all"
+            >
+              Filtreleri Sıfırla
+            </button>
           )}
         </div>
-      )}
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 auto-rows-min">
+          {items.map((item, idx) => {
+            const spanClass = getBentoSpanClass(item.spanPattern || '1x1');
 
-      {/* ─── TAB: KULÜPLER ────────────────────────────────────────────── */}
-      {activeTab === 'clubs' && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          {clubs.length === 0 ? (
-            <div className="text-center py-20 text-muted-foreground bg-card border border-border rounded-2xl">
-              <Users className="w-10 h-10 mx-auto mb-3 opacity-30 text-purple-500" />
-              <p className="font-semibold">Aktif bir öğrenci kulübü bulunamadı.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {clubs.map((club: any) => (
-                <div key={club.id} className="p-5 bg-card border border-border hover:border-border/80 rounded-2xl shadow-xs flex flex-col justify-between h-48 transition-all">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      {club.logo_url ? (
-                        <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-border flex-shrink-0">
-                          <Image src={club.logo_url} alt={club.name} fill className="object-cover" />
-                        </div>
+            // ── A. ÖĞRENCİ KARTI (user) ──
+            if (item.itemType === 'user') {
+              return (
+                <div
+                  key={`user-${item.id}-${idx}`}
+                  className={cn(
+                    'group relative rounded-2xl border border-border/60 bg-card p-4 flex flex-col justify-between hover:border-cyan-500/50 hover:shadow-lg transition-all duration-300',
+                    spanClass
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <Link href={`/${item.username}`} className="relative flex-shrink-0">
+                      {item.avatar_url ? (
+                        <Image
+                          src={item.avatar_url}
+                          alt={item.display_name || item.username}
+                          width={44}
+                          height={44}
+                          className="rounded-full border border-border object-cover"
+                        />
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center font-bold text-sm text-purple-500 border border-purple-500/20 flex-shrink-0">
-                          {club.name.slice(0, 2).toUpperCase()}
+                        <div className="w-11 h-11 rounded-full bg-cyan-500/10 text-cyan-400 font-bold flex items-center justify-center border border-cyan-500/20 text-xs">
+                          {(item.username || 'Ö').slice(0, 2).toUpperCase()}
                         </div>
                       )}
-                      <div className="min-w-0">
-                        <h4 className="font-black text-sm text-foreground truncate">{club.name}</h4>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">👥 {club.member_count} Üye</p>
-                      </div>
-                    </div>
-                    {club.vision && (
-                      <p className="text-[11px] text-foreground italic line-clamp-2">
-                        "{club.vision}"
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between border-t border-border/50 pt-3 mt-3">
-                    <span className="text-[9px] text-muted-foreground">Başkan: @{club.president?.username || 'Mevcut Değil'}</span>
-                    <Link
-                      href={`/kulup/${club.slug}`}
-                      className="px-4 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[10px] font-bold transition-all shadow-xs"
-                    >
-                      İncele →
                     </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/${item.username}`} className="font-bold text-xs truncate hover:text-cyan-400 block">
+                        {item.display_name || item.username}
+                      </Link>
+                      <p className="text-[10px] text-muted-foreground truncate">@{item.username}</p>
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-muted-foreground line-clamp-2 my-2 italic">
+                    {item.bio || `${item.faculty || 'ideora'} Öğrencisi`}
+                  </p>
+
+                  <Link
+                    href={`/${item.username}`}
+                    className="w-full py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500 hover:text-white text-cyan-400 font-bold text-[11px] text-center transition-colors border border-cyan-500/20 flex items-center justify-center gap-1"
+                  >
+                    <User className="w-3 h-3" /> Profile Git
+                  </Link>
+                </div>
+              );
+            }
+
+            // ── B. KULÜP KARTI (club) ──
+            if (item.itemType === 'club') {
+              return (
+                <div
+                  key={`club-${item.id}-${idx}`}
+                  className={cn(
+                    'group relative rounded-2xl border border-border/60 bg-card p-4 flex flex-col justify-between hover:border-purple-500/50 hover:shadow-lg transition-all duration-300',
+                    spanClass
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    {item.logo_url ? (
+                      <Image
+                        src={item.logo_url}
+                        alt={item.name}
+                        width={40}
+                        height={40}
+                        className="rounded-xl border border-border object-cover flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 font-bold flex items-center justify-center border border-purple-500/20 text-xs flex-shrink-0">
+                        {item.name?.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-xs truncate group-hover:text-purple-400 transition-colors">
+                        {item.name}
+                      </h4>
+                      <span className="text-[9px] font-semibold text-purple-400 uppercase tracking-wider flex items-center gap-1">
+                        <Users className="w-2.5 h-2.5" /> Kulüp
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-muted-foreground line-clamp-2 my-2">
+                    {item.vision || item.description || 'Erciyes Üniversitesi Öğrenci Kulübü'}
+                  </p>
+
+                  <Link
+                    href={`/kulup/${item.slug || item.id}`}
+                    className="w-full py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500 hover:text-white text-purple-400 font-bold text-[11px] text-center transition-colors border border-purple-500/20 flex items-center justify-center gap-1"
+                  >
+                    <Users className="w-3 h-3" /> İncele
+                  </Link>
+                </div>
+              );
+            }
+
+            // ── C. PROJE / GÖNDERİ / MAKALE KAROSU (Görsel & Video Odaklı Bento Grid) ──
+            const isProject = item.itemType === 'project';
+            const isArticle = item.itemType === 'article';
+            const isPost = item.itemType === 'post';
+
+            const mediaUrls: string[] = item.image_urls || [];
+            const firstMedia = mediaUrls[0] || (isArticle ? item.cover_image : null);
+
+            const isVideoMedia =
+              item.isVideo ||
+              (firstMedia &&
+                (firstMedia.includes('.mp4') ||
+                  firstMedia.includes('.webm') ||
+                  firstMedia.includes('.mov') ||
+                  firstMedia.includes('videos_')));
+
+            const title = isPost ? item.description : item.title;
+            const author = item.author;
+            const isLiked = item.liked_by_me;
+
+            return (
+              <div
+                key={`${item.itemType}-${item.id}-${idx}`}
+                onClick={() => {
+                  if (isPost) {
+                    openPostDetail(item.id);
+                  } else if (isProject) {
+                    router.push(`/projeler/${item.id}`);
+                  } else if (isArticle) {
+                    router.push(`/makale/${item.slug}`);
+                  }
+                }}
+                onDoubleClick={(e) => {
+                  if (!isLiked) handleLikeItem(item.id, e);
+                  setActiveHeartPostId(item.id);
+                  setTimeout(() => {
+                    setActiveHeartPostId((curr) => (curr === item.id ? null : curr));
+                  }, 800);
+                }}
+                className={cn(
+                  'group relative rounded-2xl overflow-hidden bg-secondary border border-border/50 hover:border-brand-primary/40 cursor-pointer shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-end select-none',
+                  spanClass
+                )}
+              >
+                {/* Medya (Görsel veya Sessiz Video) */}
+                {firstMedia ? (
+                  isVideoMedia ? (
+                    <FeedVideo
+                      src={firstMedia}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      className="w-full h-full object-cover absolute inset-0"
+                    />
+                  ) : (
+                    <Image
+                      src={firstMedia}
+                      alt={title || 'Keşfet Görseli'}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  )
+                ) : (
+                  <div className="w-full h-full absolute inset-0 bg-gradient-to-br from-secondary via-background to-secondary/80 flex flex-col items-center justify-center p-4 text-center">
+                    {isProject && <FolderCode className="w-8 h-8 text-emerald-400 mb-2 opacity-60" />}
+                    {isArticle && <BookOpen className="w-8 h-8 text-blue-400 mb-2 opacity-60" />}
+                    {isPost && <MessageSquare className="w-8 h-8 text-cyan-400 mb-2 opacity-60" />}
+                    <p className="text-xs font-semibold text-muted-foreground line-clamp-4 italic">
+                      "{title || 'Paylaşım'}"
+                    </p>
+                  </div>
+                )}
+
+                {/* Çift Tıklama Kalp Efekti */}
+                <AnimatePresence>
+                  {activeHeartPostId === item.id && (
+                    <motion.div
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: [0, 1.3, 1], opacity: [0, 1, 0] }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.8, ease: 'easeOut' }}
+                      className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
+                    >
+                      <Heart className="w-16 h-16 text-white fill-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)]" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Sol Üst Kategori & Video Rozeti */}
+                <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      'px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider text-white shadow-md flex items-center gap-1 backdrop-blur-md',
+                      isProject
+                        ? 'bg-emerald-500/80 border border-emerald-400/40'
+                        : isArticle
+                        ? 'bg-blue-500/80 border border-blue-400/40'
+                        : 'bg-brand-primary/80 border border-brand-primary/40'
+                    )}
+                  >
+                    {isProject ? 'Proje' : isArticle ? 'Makale' : 'Gönderi'}
+                  </span>
+                  {isVideoMedia && (
+                    <span className="p-1 rounded-lg bg-black/60 backdrop-blur-md text-white border border-white/20 shadow-md">
+                      <Video className="w-3 h-3 text-cyan-300 animate-pulse" />
+                    </span>
+                  )}
+                </div>
+
+                {/* Alt Gradient Overlay & Detaylar (Hover'da belirir) */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300 z-10 flex flex-col justify-end p-3 text-white">
+                  <h4 className="font-bold text-xs md:text-sm line-clamp-2 leading-snug drop-shadow-sm mb-1.5">
+                    {title}
+                  </h4>
+
+                  {/* Yazar ve Etkileşim Satırı */}
+                  <div className="flex items-center justify-between border-t border-white/20 pt-2 text-[10px] text-white/90">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {author?.avatar_url ? (
+                        <Image
+                          src={author.avatar_url}
+                          alt={author.username || 'yazar'}
+                          width={18}
+                          height={18}
+                          className="rounded-full border border-white/30 object-cover flex-shrink-0"
+                        />
+                      ) : (
+                        <div className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[8px] font-bold uppercase flex-shrink-0">
+                          {(author?.username || 'Ö').slice(0, 1)}
+                        </div>
+                      )}
+                      <span className="truncate font-medium">@{author?.username || 'ogrenci'}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-shrink-0 font-bold">
+                      <button
+                        onClick={(e) => handleLikeItem(item.id, e)}
+                        className="flex items-center gap-0.5 hover:text-red-400 transition-colors"
+                      >
+                        <Heart className={cn('w-3 h-3', isLiked && 'text-red-500 fill-current')} />
+                        <span>{item.likes_count || 0}</span>
+                      </button>
+                      {isArticle && (
+                        <span className="flex items-center gap-0.5">
+                          <Eye className="w-3 h-3" />
+                          {item.views_count || 0}
+                        </span>
+                      )}
+                      {isPost && (
+                        <span className="flex items-center gap-0.5">
+                          <MessageSquare className="w-3 h-3" />
+                          {item.comment_count || 0}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            );
+          })}
         </div>
       )}
+
+      {/* ─── 4. INFINITE SCROLL OBSERVER SENTINEL & LOADING SPINNER ───────── */}
+      <div ref={observerRef} className="py-6 flex flex-col items-center justify-center gap-2">
+        {isLoading && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground bg-card border border-border px-4 py-2 rounded-full shadow-sm">
+            <Loader2 className="w-4 h-4 animate-spin text-brand-primary" />
+            Daha fazla içerik yükleniyor...
+          </div>
+        )}
+        {!hasMore && items.length > 0 && (
+          <p className="text-xs text-muted-foreground font-medium">Tüm içerikleri keşfettiniz ✨</p>
+        )}
+      </div>
     </div>
   );
 }

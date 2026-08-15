@@ -5,6 +5,7 @@ import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { extractBearerToken } from '@/lib/utils';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/clubs/[slug]/events
@@ -83,8 +84,8 @@ export async function GET(
     );
 
     return NextResponse.json({ events: eventsWithRsvps });
-  } catch (err: any) {
-    console.error('[Club Events GET] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Events GET] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Etkinlikler yüklenemedi' }, { status: 500 });
   }
 }
@@ -110,7 +111,7 @@ export async function POST(
 
     const { data: club, error: clubErr } = await supabaseAdmin
       .from('clubs')
-      .select('id, president_id')
+      .select('id, name, president_id')
       .eq('slug', slug)
       .single();
 
@@ -174,9 +175,31 @@ export async function POST(
 
     if (insertErr) throw insertErr;
 
+    // Anasayfa akışına (gonderiler) sistem gönderisi olarak ekle
+    try {
+      const formattedDate = new Date(eventDate).toLocaleDateString('tr-TR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const postDescription = `🎪 **KULÜP ETKİNLİĞİ: ${title.trim()}** 🎪\n\n🏛️ **Kulüp:** ${club.name || 'Kulüp'}\n📅 **Tarih:** ${formattedDate}${location?.trim() ? `\n📍 **Konum:** ${location.trim()}` : ''}${description?.trim() ? `\n\n📝 **Açıklama:**\n${description.trim()}` : ''}\n\n👉 Etkinlik detayları ve Katılım (LCV) için kulüp sayfamızı ziyaret edin:\n/kulup/${slug}`;
+
+      await supabaseAdmin.from('posts').insert({
+        author_id: decoded.uid,
+        description: postDescription,
+        fakulte: 'kulup_etkinlik',
+        image_urls: [],
+        tags: ['kulup_etkinlik', slug],
+      });
+    } catch (postErr) {
+      console.error('[Club Events POST] Sistem gönderisi ekleme hatası:', postErr);
+    }
+
     return NextResponse.json({ event: newEvent });
-  } catch (err: any) {
-    console.error('[Club Events POST] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Events POST] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'İşlem gerçekleştirilemedi' }, { status: 500 });
   }
 }
@@ -228,9 +251,21 @@ export async function DELETE(
 
     if (deleteErr) throw deleteErr;
 
+    // Bağlantılı sistem gönderisini de gonderiler tablosundan temizle
+    try {
+      await supabaseAdmin
+        .from('posts')
+        .delete()
+        .eq('author_id', decoded.uid)
+        .eq('fakulte', 'kulup_etkinlik')
+        .ilike('description', `%/kulup/${slug}%`);
+    } catch (e) {
+      console.warn('[Club Events DELETE] Sistem gönderisi silme uyarısı:', e);
+    }
+
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    console.error('[Club Events DELETE] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Events DELETE] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Etkinlik silinemedi' }, { status: 500 });
   }
 }

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zirve Kampüs — Supabase Şema & RLS Çıkarıcı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(18, 24, 38, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #dc2626;
+      --primary-hover: #ef4444;
+      --accent: #f59e0b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.15);
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2.5rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 1.75rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #fff;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .step-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      background: var(--primary);
+      color: white;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 50%;
+      margin-right: 0.5rem;
+    }
+
+    .sql-box {
+      position: relative;
+      margin-top: 0.75rem;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 1.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      max-height: 260px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-copy {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(4px);
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: var(--code-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 1rem;
+      color: #a7f3d0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 20px;
+    }
+
+    .badge-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-warning {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .table-item {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 1rem 1.25rem;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .table-header h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .table-content {
+      padding: 1.25rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      display: none;
+    }
+
+    .table-content.active {
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    th, td {
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    td {
+      font-family: 'JetBrains Mono', monospace;
+      color: #cbd5e1;
+    }
+
+    .policies-list {
+      margin-top: 0.75rem;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+    }
+
+    .policy-item {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: #93c5fd;
+      padding: 0.3rem 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--success);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>🎓 Zirve Kampüs — Supabase Şema & RLS Çıkarıcı</h1>
+      <p>Supabase veritabanındaki tüm tabloları, kolonları ve RLS güvenlik durumunu tek tıkla analiz edin.</p>
+    </header>
+
+    <!-- ADIM 1: SQL SORGU KARTI -->
+    <div class="card">
+      <div class="card-title">
+        <span class="step-num">1</span>
+        Supabase SQL Editor'de Sorguyu Çalıştırın
+      </div>
+      <div class="steps">
+        <div class="step-item">
+          <p style="color: var(--text-muted); font-size: 0.9rem;">
+            Aşağıdaki SQL sorgusunu kopyalayıp <strong>Supabase Dashboard > SQL Editor</strong> sekmesine yapıştırın ve <strong>RUN</strong> butonuna basın. Çıkan JSON çıktısını tam kopyalayın.
+          </p>
+          <div class="sql-box">
+            <button class="btn btn-secondary btn-copy" onclick="copySql()">📋 Sorguyu Kopyala</button>
+<pre id="sqlCode">SELECT jsonb_pretty(jsonb_build_object(
+  'tables', (
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'table_name', t.tablename,
+        'rls_enabled', c.relrowsecurity,
+        'columns', (
+          SELECT jsonb_agg(
+            jsonb_build_object(
+              'column_name', col.column_name,
+              'data_type', col.data_type,
+              'is_nullable', col.is_nullable,
+              'column_default', col.column_default
+            )
+            ORDER BY col.ordinal_position
+          )
+          FROM information_schema.columns col
+          WHERE col.table_schema = 'public' AND col.table_name = t.tablename
+        ),
+        'policies', (
+          SELECT jsonb_agg(
+            jsonb_build_object(
+              'policy_name', pol.policyname,
+              'cmd', pol.cmd,
+              'roles', pol.roles,
+              'qual', pol.qual,
+              'with_check', pol.with_check
+            )
+          )
+          FROM pg_policies pol
+          WHERE pol.schemaname = 'public' AND pol.tablename = t.tablename
+        )
+      )
+      ORDER BY t.tablename
+    )
+    FROM pg_tables t
+    JOIN pg_class c ON c.relname = t.tablename
+    JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = t.schemaname
+    WHERE t.schemaname = 'public'
+  )
+));</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADIM 2: JSON YAPISTIRMA KARTI -->
+    <div class="card">
+      <div class="card-title">
+        <span class="step-num">2</span>
+        JSON Çıktısını Buraya Yapıştırın
+      </div>
+      <textarea id="jsonInput" placeholder="Supabase SQL Editor'den aldığınız JSON sonucunu buraya yapıştırın..."></textarea>
+      <div style="margin-top: 1rem; display: flex; gap: 1rem;">
+        <button class="btn btn-primary" onclick="processJson()">🔍 Verileri İşle ve Listele</button>
+        <button class="btn btn-secondary" onclick="pasteFromClipboard()">📋 Panodan Yapıştır</button>
+      </div>
+    </div>
+
+    <!-- ADIM 3: SONUÇ ALANI -->
+    <div id="resultArea" style="display: none;">
+      <!-- İSTATİSTİKLER -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="statTables">0</div>
+          <div class="stat-label">Toplam Tablo</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--success);" id="statRlsOn">0</div>
+          <div class="stat-label">RLS Aktif Tablolar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: var(--warning);" id="statRlsOff">0</div>
+          <div class="stat-label">RLS Pasif Tablolar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #38bdf8;" id="statCols">0</div>
+          <div class="stat-label">Toplam Kolon</div>
+        </div>
+      </div>
+
+      <!-- AI RAPORU KOPYALA BUTONU -->
+      <div class="card" style="background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <h3 style="color: #fff; font-size: 1.1rem; margin-bottom: 0.25rem;">🤖 AI İçin Şema Raporu Hazır</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem;">Bu çıktıyı kopyalayıp doğrudan sohbet ekranına yapıştırabilirsiniz.</p>
+          </div>
+          <button class="btn btn-primary" onclick="copyMarkdownForAi()">🚀 AI Raporunu Kopyala (Markdown)</button>
+        </div>
+      </div>
+
+      <!-- TABLO LİSTESİ -->
+      <div class="card">
+        <div class="card-title">🗄️ Veritabanı Tablo Detayları</div>
+        <div id="tablesContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Panoya kopyalandı!</div>
+
+  <script>
+    let parsedData = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function copySql() {
+      const sql = document.getElementById('sqlCode').innerText;
+      navigator.clipboard.writeText(sql).then(() => {
+        showToast('SQL sorgusu panoya kopyalandı!');
+      });
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('jsonInput').value = text;
+        processJson();
+      } catch (err) {
+        alert('Panodan okuma izni alınamadı, lütfen elle yapıştırın.');
+      }
+    }
+
+    function processJson() {
+      const raw = document.getElementById('jsonInput').value.trim();
+      if (!raw) {
+        alert('Lütfen Supabase SQL sonucunu kutuya yapıştırın.');
+        return;
+      }
+
+      try {
+        parsedData = JSON.parse(raw);
+        if (Array.isArray(parsedData) && parsedData.length > 0) {
+          parsedData = parsedData[0];
+        }
+        if (parsedData.jsonb_pretty) {
+          parsedData = typeof parsedData.jsonb_pretty === 'string' ? JSON.parse(parsedData.jsonb_pretty) : parsedData.jsonb_pretty;
+        }
+        
+        const tables = parsedData.tables || [];
+        renderDashboard(tables);
+      } catch (e) {
+        console.error(e);
+        alert('Geçersiz JSON formatı! Lütfen Supabase SQL Editor çıktısını eksiksiz kopyaladığınızdan emin olun.');
+      }
+    }
+
+    function renderDashboard(tables) {
+      let rlsOnCount = 0;
+      let rlsOffCount = 0;
+      let totalCols = 0;
+
+      const container = document.getElementById('tablesContainer');
+      container.innerHTML = '';
+
+      tables.forEach(table => {
+        if (table.rls_enabled) rlsOnCount++;
+        else rlsOffCount++;
+
+        const cols = table.columns || [];
+        totalCols += cols.length;
+
+        const tableItem = document.createElement('div');
+        tableItem.className = 'table-item';
+
+        const rlsBadge = table.rls_enabled
+          ? `<span class="badge badge-success">🛡️ RLS AKTİF</span>`
+          : `<span class="badge badge-warning">⚠️ RLS PASİF</span>`;
+
+        let colsHtml = '';
+        cols.forEach(col => {
+          colsHtml += `
+            <tr>
+              <td><strong>${col.column_name}</strong></td>
+              <td><span style="color: #38bdf8;">${col.data_type}</span></td>
+              <td>${col.is_nullable === 'YES' ? '<span style="color: #94a3b8;">NULL</span>' : '<span style="color: #f87171;">NOT NULL</span>'}</td>
+              <td style="color: #cbd5e1;">${col.column_default ? col.column_default : '-'}</td>
+            </tr>
+          `;
+        });
+
+        let policiesHtml = '';
+        const policies = table.policies || [];
+        if (policies.length > 0) {
+          policiesHtml = '<div class="policies-list"><strong>Mevcut Politikalar:</strong>';
+          policies.forEach(p => {
+            policiesHtml += `<div class="policy-item">🔹 <strong>${p.policy_name}</strong> (${p.cmd}) - Roles: ${p.roles ? p.roles.join(', ') : 'PUBLIC'}</div>`;
+          });
+          policiesHtml += '</div>';
+        } else {
+          policiesHtml = '<div class="policies-list" style="color: var(--text-muted);">Özel RLS politikası bulunmuyor.</div>';
+        }
+
+        tableItem.innerHTML = `
+          <div class="table-header" onclick="toggleTable(this)">
+            <div>
+              <h3>📊 ${table.table_name} <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">(${cols.length} kolon)</span></h3>
+            </div>
+            <div>${rlsBadge}</div>
+          </div>
+          <div class="table-content">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kolon Adı</th>
+                  <th>Veri Tipi</th>
+                  <th>Null Olabilir</th>
+                  <th>Varsayılan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${colsHtml}
+              </tbody>
+            </table>
+            ${policiesHtml}
+          </div>
+        `;
+
+        container.appendChild(tableItem);
+      });
+
+      document.getElementById('statTables').innerText = tables.length;
+      document.getElementById('statRlsOn').innerText = rlsOnCount;
+      document.getElementById('statRlsOff').innerText = rlsOffCount;
+      document.getElementById('statCols').innerText = totalCols;
+
+      document.getElementById('resultArea').style.display = 'block';
+      showToast('Veriler başarıyla analiz edildi!');
+    }
+
+    function toggleTable(headerEl) {
+      const content = headerEl.nextElementSibling;
+      content.classList.toggle('active');
+    }
+
+    function copyMarkdownForAi() {
+      if (!parsedData || !parsedData.tables) {
+        alert('Önce veriyi yükleyin.');
+        return;
+      }
+
+      const tables = parsedData.tables;
+      let md = `# 🗄️ Zirve Kampüs — Supabase Veritabanı Şeması & RLS Durumu\n\n`;
+      md += `> Toplam Tablo: ${tables.length} | Oluşturulma Tarihi: ${new Date().toLocaleString('tr-TR')}\n\n`;
+
+      tables.forEach(t => {
+        md += `### 📌 Tablo: \`${t.table_name}\`\n`;
+        md += `- **RLS Durumu:** ${t.rls_enabled ? '✅ AKTİF' : '❌ PASİF'}\n`;
+        
+        if (t.policies && t.policies.length > 0) {
+          md += `- **Mevcut Politikalar:**\n`;
+          t.policies.forEach(p => {
+            md += `  - \`${p.policy_name}\` (Komut: ${p.cmd}, Roller: ${p.roles ? p.roles.join(',') : 'ALL'})\n`;
+          });
+        } else {
+          md += `- **Mevcut Politikalar:** Yok\n`;
+        }
+
+        md += `\n| Kolon | Veri Tipi | Null? | Varsayılan |\n`;
+        md += `|---|---|---|---|\n`;
+        (t.columns || []).forEach(c => {
+          md += `| \`${c.column_name}\` | \`${c.data_type}\` | ${c.is_nullable} | \`${c.column_default || '-'}\` |\n`;
+        });
+        md += `\n---\n\n`;
+      });
+
+      navigator.clipboard.writeText(md).then(() => {
+        showToast('AI için Markdown Raporu Panoya Kopyalandı!');
+      });
+    }
+  </script>
+</body>
+</html>

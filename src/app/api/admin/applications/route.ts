@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
     // İstekte bulunan kullanıcının rolünü doğrula
     const { data: user, error: userError } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .select('role')
       .eq('id', userId)
       .single();
@@ -25,19 +25,37 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Bu işlem için yetkiniz bulunmamaktadır.' }, { status: 403 });
     }
 
-    // Başvuruları getiren sorgu (Kullanıcı profilleriyle birleştirerek)
-    const { data: applications, error: appsError } = await supabaseAdmin
-      .from('yazar_basvurulari')
-      .select(`
-        *,
-        user:kullanicilar(username, display_name, email, avatar_url)
-      `)
+    // Başvuruları getiren sorgu
+    const { data: rawApps, error: appsError } = await supabaseAdmin
+      .from('author_applications')
+      .select('*')
       .order('created_at', { ascending: false });
 
     if (appsError) {
       console.error('[Admin Applications GET] Hata:', appsError);
       return NextResponse.json({ error: 'Başvurular çekilemedi.' }, { status: 500 });
     }
+
+    const userIds = Array.from(new Set((rawApps || []).map((a) => a.user_id).filter(Boolean)));
+    let userMap = new Map();
+
+    if (userIds.length > 0) {
+      const { data: users } = await supabaseAdmin
+        .from('users')
+        .select('id, username, display_name, email, avatar_url')
+        .in('id', userIds);
+
+      if (users) {
+        userMap = new Map(users.map((u) => [u.id, u]));
+      }
+    }
+
+    const applications = (rawApps || []).map((app) => ({
+      ...app,
+      kullanici: userMap.get(app.user_id) || null,
+      motivation: app.reason || app.motivation || '',
+      experience: app.sample_writing || app.experience || '',
+    }));
 
     return NextResponse.json({ applications });
   } catch (error) {
@@ -60,7 +78,7 @@ export async function POST(request: Request) {
 
     // İstekte bulunan kullanıcının rolünü doğrula
     const { data: user, error: userError } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .select('role')
       .eq('id', userId)
       .single();
@@ -70,7 +88,11 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { applicationId, status, reviewNotes } = body; // status: 'approved' | 'rejected'
+    const { applicationId, status: bodyStatus, action, reviewNotes: bodyReviewNotes, reviewerNote, role } = body;
+
+    const status = bodyStatus || (action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : undefined);
+    const reviewNotes = bodyReviewNotes || reviewerNote || null;
+    const targetRole = (role && ['author', 'editor', 'admin'].includes(role)) ? role : 'author';
 
     if (!applicationId || !['approved', 'rejected'].includes(status)) {
       return NextResponse.json({ error: 'Geçersiz parametreler.' }, { status: 400 });
@@ -78,7 +100,7 @@ export async function POST(request: Request) {
 
     // Başvurunun mevcut durumunu ve başvuran kullanıcının ID'sini çek
     const { data: app, error: appFetchErr } = await supabaseAdmin
-      .from('yazar_basvurulari')
+      .from('author_applications')
       .select('user_id, status')
       .eq('id', applicationId)
       .single();
@@ -89,11 +111,11 @@ export async function POST(request: Request) {
 
     // Başvuruyu güncelle
     const { error: appUpdateErr } = await supabaseAdmin
-      .from('yazar_basvurulari')
+      .from('author_applications')
       .update({
         status,
         reviewer_id: userId,
-        review_notes: reviewNotes || null,
+        review_notes: reviewNotes,
         updated_at: new Date().toISOString(),
       })
       .eq('id', applicationId);
@@ -103,11 +125,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Başvuru güncellenemedi.' }, { status: 500 });
     }
 
-    // Eğer onaylandı ise kullanıcının rolünü 'yazar' yap
+    // Eğer onaylandı ise kullanıcının rolünü güncelle
     if (status === 'approved') {
       const { error: roleUpdateErr } = await supabaseAdmin
-        .from('kullanicilar')
-        .update({ role: 'yazar' })
+        .from('users')
+        .update({ role: targetRole })
         .eq('id', app.user_id);
 
       if (roleUpdateErr) {

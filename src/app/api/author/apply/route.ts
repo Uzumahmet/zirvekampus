@@ -14,14 +14,16 @@ export async function GET(request: Request) {
     const userId = decodedToken.uid;
 
     const { data: basvuru, error } = await supabaseAdmin
-      .from('yazar_basvurulari')
+      .from('author_applications')
       .select('*')
       .eq('user_id', userId)
       .maybeSingle();
 
     if (error) {
-      return NextResponse.json({ error: 'Başvuru sorgulanamadı.' }, { status: 500 });
+      console.warn('[Author Apply GET Warning]:', error.message);
+      return NextResponse.json({ basvuru: null });
     }
+
 
     return NextResponse.json({ basvuru });
   } catch (error) {
@@ -41,11 +43,13 @@ export async function POST(request: Request) {
     const decodedToken = await verifyFirebaseToken(token);
     const userId = decodedToken.uid;
 
-    const { reason, sampleWriting } = await request.json();
+    const body = await request.json();
+    const reasonText = body.reason || body.review_notes || '';
+    const sampleWritingText = body.sampleWriting || body.sample_writing || '';
 
     // Kullanıcının halihazırda onaylanmış veya bekleyen başvurusu var mı kontrol et
     const { data: existing, error: checkError } = await supabaseAdmin
-      .from('yazar_basvurulari')
+      .from('author_applications')
       .select('status')
       .eq('user_id', userId)
       .maybeSingle();
@@ -60,11 +64,11 @@ export async function POST(request: Request) {
 
     // Başvuruyu ekle (varsa eskisinin üstüne yaz / güncelle veya yeni ekle)
     const { data: newBasvuru, error: insertError } = await supabaseAdmin
-      .from('yazar_basvurulari')
+      .from('author_applications')
       .upsert({
         user_id: userId,
-        reason,
-        sample_writing: sampleWriting,
+        reason: reasonText,
+        sample_writing: sampleWritingText,
         status: 'pending',
         updated_at: new Date().toISOString(),
       })

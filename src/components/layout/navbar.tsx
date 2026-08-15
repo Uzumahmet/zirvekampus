@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, 
@@ -28,31 +28,56 @@ import {
   Camera,
   Trash2,
   Loader2,
-  Users
+  Users,
+  ShieldCheck,
+  Home,
+  Video,
+  BookOpen
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/app/providers';
-import OmniSearch from '@/components/shared/omni-search';
+import dynamic from 'next/dynamic';
+
+
 import { useTranslation } from '@/lib/i18n/LanguageContext';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { storage } from '@/lib/firebase/clientApp';
+import type { Language } from '@/lib/i18n/dictionaries';
+import { uploadFileToServer } from '@/lib/upload-helper';
+import { useConfirm } from '@/components/ui/confirm-modal';
+import { useToast } from '@/components/ui/toast';
+
+
+export interface UserAccount {
+  id: string;
+  username: string;
+  display_name?: string | null;
+  avatar_url?: string | null;
+  last_active?: number;
+  is_linked?: boolean;
+}
 
 export default function Navbar() {
+  const { firebaseUser, isAuthenticated, isLoading, dbUser, signOutUser } = useAuth();
+  const router = useRouter();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
-  const { isAuthenticated, dbUser, firebaseUser, isLoading } = useAuth();
   const { language, setLanguage, t } = useTranslation();
+  const confirm = useConfirm();
+  const { toast } = useToast();
+  const [switchingAccountUid, setSwitchingAccountUid] = useState<string | null>(null);
   
   // Modals & Menu States
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [linkedAccounts, setLinkedAccounts] = useState<any[]>([]);
+  const [linkedAccounts, setLinkedAccounts] = useState<UserAccount[]>([]);
+  const [localSavedAccounts, setLocalSavedAccounts] = useState<UserAccount[]>([]);
+  const [isEditingAccountsMode, setIsEditingAccountsMode] = useState(false);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState<number>(0);
   
   // Click-based dropdown states for mobile/iOS touch compatibility
   const [activeDropdown, setActiveDropdown] = useState<'plus' | 'lang' | 'user' | 'mob-plus' | 'mob-lang' | null>(null);
   const [showMobileAddMenu, setShowMobileAddMenu] = useState(false);
+  const [showAccountSwitcher, setShowAccountSwitcher] = useState(false);
 
   // Mobil Post Ekleme States
   const [activeAddTab, setActiveAddTab] = useState<'menu' | 'post'>('menu');
@@ -78,7 +103,8 @@ export default function Navbar() {
     if (path.startsWith('/ayarlar')) return 'Ayarlar';
     if (path.startsWith('/yazar-paneli')) return 'Yazar Paneli';
     if (path.startsWith('/admin-paneli')) return 'Yönetici Paneli';
-    return 'Zirve Kampüs';
+    if (path.startsWith('/editor-paneli')) return 'Editör Paneli';
+    return 'ideora';
   };
 
   // Close dropdowns on outside click (iOS/Android compatible)
@@ -93,45 +119,228 @@ export default function Navbar() {
     return () => document.removeEventListener('click', handleOutsideClick);
   }, []);
 
-  // Fetch linked accounts
+  // Fetch linked accounts (Hesaplar Merkezi & Bağlı Hesaplar)
   useEffect(() => {
-    if (isAuthenticated && firebaseUser) {
-      fetch('/api/auth/switch', {
-        headers: { Authorization: `Bearer ${firebaseUser.idToken}` },
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data) setLinkedAccounts(data.accounts ?? []);
-        })
-        .catch((e) => console.error(e));
-    }
+    let isMounted = true;
+    const loadAccounts = async () => {
+      if (!isAuthenticated || !firebaseUser) return;
+      try {
+        const { auth } = await import('@/lib/firebase/clientApp');
+        const token = await auth.currentUser?.getIdToken();
+        if (!token) return;
+
+        const res = await fetch('/api/auth/switch', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted) {
+            setLinkedAccounts(data.accounts ?? []);
+          }
+        }
+      } catch (e) {
+        console.error('Bağlı hesaplar yüklenirken hata:', e);
+      }
+    };
+
+    loadAccounts();
+    return () => { isMounted = false; };
   }, [isAuthenticated, firebaseUser]);
 
-  const handleSwitch = async (targetUid: string) => {
-    try {
-      const res = await fetch('/api/auth/switch', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${firebaseUser?.idToken}`,
-        },
-        body: JSON.stringify({ targetUid }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const { signInWithCustomToken } = await import('firebase/auth');
-        const { auth } = await import('@/lib/firebase/clientApp');
-        await signInWithCustomToken(auth, json.customToken);
-        window.location.reload();
+  // Fetch unread notification count
+  useEffect(() => {
+    let isMounted = true;
+    const fetchUnreadCount = async () => {
+      if (!isAuthenticated || !firebaseUser) {
+        if (isMounted) setUnreadNotificationCount(0);
+        return;
       }
+      try {
+        const { auth } = await import('@/lib/firebase/clientApp');
+        const token = await auth.currentUser?.getIdToken();
+        if (!token) return;
+
+        const res = await fetch('/api/user/notifications', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted) {
+            setUnreadNotificationCount(data.unread_count || 0);
+          }
+        }
+      } catch (e) {
+        console.error('Okunmamış bildirim sayısı yüklenirken hata:', e);
+      }
+    };
+
+    fetchUnreadCount();
+    return () => { isMounted = false; };
+  }, [isAuthenticated, firebaseUser, pathname]);
+
+  // Yerel oturum açılmış hesapların profil bilgilerini güncelle (deviceToken'ı koruyarak)
+  useEffect(() => {
+    if (dbUser) {
+      try {
+        const stored = localStorage.getItem('zk_saved_accounts');
+        if (!stored) return;
+        let accounts: (UserAccount & { deviceToken?: string })[] = JSON.parse(stored);
+        const existingIdx = accounts.findIndex((a) => a.id === dbUser.id);
+        if (existingIdx >= 0) {
+          accounts[existingIdx] = {
+            ...accounts[existingIdx],
+            username: dbUser.username,
+            display_name: dbUser.display_name,
+            avatar_url: dbUser.avatar_url,
+            last_active: Date.now(),
+          };
+          localStorage.setItem('zk_saved_accounts', JSON.stringify(accounts));
+          setLocalSavedAccounts(accounts);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, [dbUser]);
+
+  useEffect(() => {
+    if (showAccountSwitcher || activeDropdown === 'user') {
+      try {
+        const stored = localStorage.getItem('zk_saved_accounts');
+        if (stored) {
+          setLocalSavedAccounts(JSON.parse(stored));
+        }
+      } catch (e) {}
+    }
+  }, [showAccountSwitcher, activeDropdown]);
+
+  const handleRemoveLocalAccount = (accId: string) => {
+    try {
+      const updated = localSavedAccounts.filter((a) => a.id !== accId);
+      localStorage.setItem('zk_saved_accounts', JSON.stringify(updated));
+      setLocalSavedAccounts(updated);
     } catch (e) {
       console.error(e);
     }
   };
 
-  // Scroll event
+  // Hesaplar Merkezi bağlı hesaplar + Yerel kayıtlı hesapların birleşimi
+  const allOtherAccounts = useMemo(() => {
+    const linkedIds = new Set(linkedAccounts.map((a) => a.id));
+    const list: UserAccount[] = [];
+
+    // Önce Hesaplar Merkezi'nden gelenler
+    linkedAccounts.forEach((acc) => {
+      if (acc.id !== dbUser?.id) {
+        list.push({ ...acc, is_linked: true });
+      }
+    });
+
+    // Sonra yerel kayıtlı hesaplar (Hesaplar Merkezi'nde olmayanlar)
+    localSavedAccounts.forEach((acc) => {
+      if (acc.id !== dbUser?.id && !linkedIds.has(acc.id)) {
+        list.push({ ...acc, is_linked: false });
+      }
+    });
+
+    return list;
+  }, [linkedAccounts, localSavedAccounts, dbUser]);
+
+  const handleSwitch = async (targetUid: string) => {
+    setSwitchingAccountUid(targetUid);
+    toast('Hesap değiştiriliyor...', 'info', 5000);
+    try {
+      const { auth } = await import('@/lib/firebase/clientApp');
+      const { signInWithCustomToken } = await import('firebase/auth');
+
+      // 1. Önce bu cihazda kayıtlı deviceToken var mı kontrol et (Şifresiz Cihaz Geçişi)
+      const stored = localStorage.getItem('zk_saved_accounts');
+      const savedAccounts: (UserAccount & { deviceToken?: string })[] = stored ? JSON.parse(stored) : [];
+      const targetSavedAcc = savedAccounts.find((a) => a.id === targetUid);
+
+      if (targetSavedAcc?.deviceToken) {
+        try {
+          const deviceRes = await fetch('/api/auth/device-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ targetUid, deviceToken: targetSavedAcc.deviceToken }),
+          });
+
+          const deviceJson = await deviceRes.json();
+          if (deviceRes.ok && deviceJson.customToken) {
+            try {
+              sessionStorage.removeItem('zk_dbuser_cache');
+              sessionStorage.removeItem('zk_splash_shown');
+            } catch {}
+
+            await signInWithCustomToken(auth, deviceJson.customToken);
+            toast(`@${targetSavedAcc.username} hesabına başarıyla geçiş yapıldı!`, 'success');
+            window.location.href = '/';
+            return;
+          }
+        } catch (e) {
+          console.warn('Device token switch failed, falling back to DB switch:', e);
+        }
+      }
+
+      // 2. Cihaz token'ı yoksa veritabanındaki bağlı hesaplar/alias kontrolü yap
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        try {
+          const token = await currentUser.getIdToken(true);
+          const res = await fetch('/api/auth/switch', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ targetUid }),
+          });
+
+          const json = await res.json();
+
+          if (res.ok && json.customToken) {
+            try {
+              sessionStorage.removeItem('zk_dbuser_cache');
+              sessionStorage.removeItem('zk_splash_shown');
+            } catch {}
+
+            await signInWithCustomToken(auth, json.customToken);
+            window.location.href = '/';
+            return;
+          }
+        } catch (e) {
+          console.warn('DB switch failed:', e);
+        }
+      }
+
+      // 3. Cihaz token'ı veya DB bağlantısı yoksa şifre ekranına yönlendir ve kullanıcı adını doldur
+      const usernameParam = targetSavedAcc?.username ? `?username=${encodeURIComponent(targetSavedAcc.username)}` : '';
+      toast(`@${targetSavedAcc?.username || 'Kullanıcı'} hesabınız için şifrenizle giriş yapılması gerekiyor. Yönlendiriliyorsunuz...`, 'info', 4000);
+      setTimeout(() => {
+        router.push(`/giris-yap${usernameParam}`);
+      }, 1000);
+      setSwitchingAccountUid(null);
+    } catch (e) {
+      console.error('Hesap geçiş hatası:', e);
+      toast('Hesap değiştirilirken bir hata oluştu.', 'error');
+      setSwitchingAccountUid(null);
+    }
+  };
+
+  // Scroll event throttled with requestAnimationFrame
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setIsScrolled(window.scrollY > 20);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -153,40 +362,27 @@ export default function Navbar() {
   }, [showMobileAddMenu]);
 
   // Mobil Görsel Yükleme
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !firebaseUser) return;
     setIsUploading(true);
+    setUploadProgress(10);
     setSubmitError(null);
 
-    const storageRef = ref(storage, `uploads/${firebaseUser.uid}/posts_${Date.now()}_${file.name}`);
-    const metadata = { contentType: file.type };
-    const uploadTask = uploadBytesResumable(storageRef, file, metadata);
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress(progress);
-      },
-      (error) => {
-        console.error('Görsel yükleme hatası:', error);
-        setSubmitError('Resim yüklenemedi: ' + error.message);
-        setIsUploading(false);
-      },
-      async () => {
-        try {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          setPostImages((prev) => [...prev, downloadUrl]);
-        } catch (err: any) {
-          setSubmitError('Bağlantı adresi alınamadı.');
-        } finally {
-          setIsUploading(false);
-          setUploadProgress(null);
-        }
-      }
-    );
+    try {
+      const downloadUrl = await uploadFileToServer(file, firebaseUser.idToken, 'posts', (pct) => {
+        setUploadProgress(pct);
+      });
+      setPostImages((prev) => [...prev, downloadUrl]);
+    } catch (err: any) {
+      console.error('Görsel yükleme hatası:', err);
+      setSubmitError('Resim yüklenemedi: ' + (err?.message || 'Bilinmeyen hata'));
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(null);
+    }
   };
+
 
   // Mobil Gönderi Kaydetme/Paylaşma
   const handlePostSubmit = async () => {
@@ -253,30 +449,20 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
 
-            {/* Logo / Sol Bölüm */}
+            {/* Logo / Sol Bölüm (Mobil & PC Ortak) */}
             <div className="flex items-center gap-3">
-              {/* PC Logo */}
-              <Link href="/" className="hidden md:flex items-center group">
-                <Image
-                  src="/logo_flat.svg"
-                  alt="Zirve Kampüs"
-                  width={140}
-                  height={36}
-                  priority
-                  className="object-contain h-9 w-auto group-hover:opacity-90 transition-opacity"
+              <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group">
+                <img
+                  src="/logo.png"
+                  alt="ideora"
+                  className="w-7 h-7 sm:w-8 sm:h-8 object-contain transition-transform group-hover:scale-105"
                 />
-              </Link>
-              
-              {/* Mobil Logo */}
-              <Link href="/" className="md:hidden flex items-center">
-                <Image
-                  src="/logo_flat.svg"
-                  alt="Zirve Kampüs"
-                  width={120}
-                  height={30}
-                  priority
-                  className="object-contain h-8 w-auto"
-                />
+                <span
+                  className="text-lg sm:text-xl font-black tracking-tight leading-none select-none"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  ideora
+                </span>
               </Link>
             </div>
 
@@ -297,7 +483,7 @@ export default function Navbar() {
                   {pathname === link.href && (
                     <motion.div
                       layoutId="nav-underline"
-                      className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-erciyes-red rounded-full"
+                      className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-brand-primary rounded-full"
                     />
                   )}
                 </Link>
@@ -312,7 +498,7 @@ export default function Navbar() {
                 <div className="hidden md:block relative dropdown-trigger mr-1">
                   <button
                     onClick={() => toggleDropdown('plus')}
-                    className="px-3 py-1.5 rounded-full text-white bg-gradient-to-r from-erciyes-red to-red-650 hover:from-red-600 hover:to-red-800 transition-all duration-300 flex items-center gap-1 shadow-lg shadow-erciyes-red/20 border border-erciyes-red/30 hover:scale-[1.03]"
+                    className="px-3 py-1.5 rounded-full text-white bg-gradient-to-r from-brand-primary to-brand-primary-600 hover:from-brand-primary-hover hover:to-brand-primary-700 transition-all duration-300 flex items-center gap-1 shadow-lg shadow-brand-primary/20 border border-brand-primary/30 hover:scale-[1.03]"
                     aria-label="Hızlı Ekle"
                   >
                     <Plus className="w-4 h-4 text-white" />
@@ -324,25 +510,17 @@ export default function Navbar() {
                       <button
                         onClick={() => {
                           setActiveDropdown(null);
-                          if (pathname === '/') {
-                            window.dispatchEvent(new CustomEvent('open-post-modal'));
-                          } else {
-                            window.location.href = '/?yeni_post=true';
-                          }
+                          window.dispatchEvent(new CustomEvent('open-post-modal'));
                         }}
                         className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-secondary text-foreground transition-colors text-left"
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-erciyes-red" />
+                        <MessageSquare className="w-3.5 h-3.5 text-brand-primary" />
                         Gönderi Paylaş
                       </button>
                       <button
                         onClick={() => {
                           setActiveDropdown(null);
-                          if (pathname === '/') {
-                            window.dispatchEvent(new CustomEvent('open-project-modal'));
-                          } else {
-                            window.location.href = '/?yeni_proje=true';
-                          }
+                          window.dispatchEvent(new CustomEvent('open-project-modal'));
                         }}
                         className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-secondary text-foreground transition-colors text-left"
                       >
@@ -370,18 +548,7 @@ export default function Navbar() {
                 </div>
               )}
 
-              {/* Arama Butonu */}
-              <button
-                onClick={() => setIsSearchOpen(true)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground border border-border/50 hover:border-border hover:text-foreground hover:bg-secondary/60 transition-all duration-200"
-                aria-label="Ara"
-              >
-                <Search className="w-4.5 h-4.5" />
-                <span className="text-xs hidden lg:block pr-4">{t('nav.search')}</span>
-                <kbd className="hidden lg:block text-[10px] bg-secondary px-1.5 py-0.5 rounded border border-border/50 text-muted-foreground">
-                  ⌘K
-                </kbd>
-              </button>
+
 
               {/* Tema Değiştirici */}
               <button
@@ -412,7 +579,7 @@ export default function Navbar() {
                     ].map((lang) => (
                       <button
                         key={lang.code}
-                        onClick={() => { setLanguage(lang.code as any); setActiveDropdown(null); }}
+                        onClick={() => { setLanguage(lang.code as Language); setActiveDropdown(null); }}
                         className={cn(
                           'w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium hover:bg-secondary transition-colors text-left',
                           language === lang.code ? 'text-primary bg-secondary/50 font-bold' : 'text-muted-foreground'
@@ -438,7 +605,11 @@ export default function Navbar() {
                       title="Bildirimler"
                     >
                       <Bell className="w-4 h-4" />
-                      <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-erciyes-red animate-pulse" />
+                      {unreadNotificationCount > 0 && (
+                        <span className="absolute -top-1 -right-1 px-1 min-w-[16px] h-4 rounded-full bg-brand-primary text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                          {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+                        </span>
+                      )}
                     </Link>
                     
                     <div className="relative dropdown-trigger">
@@ -453,11 +624,13 @@ export default function Navbar() {
                               src={dbUser.avatar_url}
                               alt={dbUser.display_name ?? dbUser.username}
                               fill
+                              sizes="24px"
+                              priority
                               className="object-cover"
                             />
                           </div>
                         ) : (
-                          <User className="w-4 h-4 text-erciyes-red" />
+                          <User className="w-4 h-4 text-brand-primary" />
                         )}
                         <span className="max-w-[100px] truncate">
                           {dbUser.display_name ?? dbUser.username}
@@ -466,77 +639,131 @@ export default function Navbar() {
                       </button>
 
                       {activeDropdown === 'user' && (
-                        <div className="absolute right-0 mt-1.5 w-48 rounded-xl bg-card border border-border p-1.5 shadow-2xl z-50 dropdown-menu animate-in fade-in duration-150">
-                          <Link
-                            href={`/${dbUser.username}`}
-                            onClick={() => setActiveDropdown(null)}
-                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-secondary text-foreground transition-colors"
-                          >
-                            <User className="w-3.5 h-3.5" />
-                            {t('nav.profile')}
-                          </Link>
+                        <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-card border border-border shadow-2xl z-50 dropdown-menu animate-in fade-in slide-in-from-top-1 duration-150 overflow-hidden">
+                          {/* Mevcut Hesap */}
+                          <div className="px-4 pt-4 pb-3 border-b border-border/60">
+                            <div className="flex items-center gap-3">
+                              {dbUser.avatar_url ? (
+                                <div className="w-10 h-10 rounded-full overflow-hidden relative border-2 border-brand-primary flex-shrink-0">
+                                  <Image src={dbUser.avatar_url} alt={dbUser.display_name ?? dbUser.username} fill sizes="40px" className="object-cover" />
+                                </div>
+                              ) : (
+                                <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center font-bold text-sm text-foreground border-2 border-brand-primary flex-shrink-0">
+                                  {(dbUser.display_name ?? dbUser.username).slice(0,2).toUpperCase()}
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="font-bold text-xs text-foreground truncate">{dbUser.display_name ?? dbUser.username}</p>
+                                <p className="text-[10px] text-muted-foreground truncate">@{dbUser.username}</p>
+                              </div>
+                              <span className="w-4 h-4 rounded-full bg-brand-primary flex items-center justify-center flex-shrink-0">
+                                <span className="text-white text-[8px] font-black">✓</span>
+                              </span>
+                            </div>
+                          </div>
 
-                          {(dbUser.role === 'yazar' || dbUser.role === 'editor' || dbUser.role === 'admin') && (
-                            <Link
-                              href="/yazar-paneli"
-                              onClick={() => setActiveDropdown(null)}
-                              className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-secondary text-foreground transition-colors"
-                            >
-                              <PenLine className="w-3.5 h-3.5" />
-                              {t('nav.authorPanel')}
-                            </Link>
-                          )}
-
-                          {(dbUser.role === 'editor' || dbUser.role === 'admin') && (
-                            <Link
-                              href="/admin-paneli"
-                              onClick={() => setActiveDropdown(null)}
-                              className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-secondary text-foreground transition-colors"
-                            >
-                              <PenLine className="w-3.5 h-3.5 text-purple-400" />
-                              {t('nav.adminPanel')}
-                            </Link>
-                          )}
-
-                          <Link
-                            href="/ayarlar"
-                            onClick={() => setActiveDropdown(null)}
-                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-secondary text-foreground transition-colors"
-                          >
-                            <User className="w-3.5 h-3.5 text-emerald-500" />
-                            {t('nav.settings')}
-                          </Link>
-
-                          {linkedAccounts.length > 0 && (
-                            <>
-                              <hr className="border-border my-1" />
-                              <div className="px-3 py-1 text-[9px] font-extrabold text-muted-foreground uppercase tracking-widest">Hesap Değiştir</div>
-                              {linkedAccounts.map((acc) => (
+                          {/* Kayıtlı ve Bağlı Diğer Hesaplar */}
+                          {allOtherAccounts.length > 0 && (
+                            <div className="py-1 border-b border-border/60 max-h-48 overflow-y-auto">
+                              <p className="px-4 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                Diğer Hesaplar
+                              </p>
+                              {allOtherAccounts.map((acc) => (
                                 <button
                                   key={acc.id}
                                   onClick={() => { handleSwitch(acc.id); setActiveDropdown(null); }}
-                                  className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs hover:bg-secondary text-foreground transition-colors text-left"
+                                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-secondary transition-colors text-left group"
                                 >
-                                  <span className="truncate">@{acc.username}</span>
+                                  {acc.avatar_url ? (
+                                    <div className="w-8 h-8 rounded-full overflow-hidden relative border border-border flex-shrink-0">
+                                      <Image src={acc.avatar_url} alt={acc.username} fill sizes="32px" className="object-cover" />
+                                    </div>
+                                  ) : (
+                                    <div className="w-8 h-8 rounded-full bg-secondary/60 flex items-center justify-center font-bold text-[11px] text-muted-foreground border border-border flex-shrink-0">
+                                      {(acc.display_name ?? acc.username ?? '?').slice(0,2).toUpperCase()}
+                                    </div>
+                                  )}
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold text-foreground truncate group-hover:text-brand-primary transition-colors">
+                                      {acc.display_name ?? acc.username}
+                                    </p>
+                                    <p className="text-[10px] text-muted-foreground truncate">@{acc.username}</p>
+                                  </div>
+                                  <span className="text-muted-foreground text-[10px] group-hover:translate-x-0.5 transition-transform">›</span>
                                 </button>
                               ))}
-                            </>
+                            </div>
                           )}
 
-                          <hr className="border-border my-1" />
+                          {/* Hesap Linkleri */}
+                          <div className="py-1 border-b border-border/60">
+                            <Link
+                              href={`/${dbUser.username}`}
+                              onClick={() => setActiveDropdown(null)}
+                              className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold hover:bg-secondary text-foreground transition-colors"
+                            >
+                              <User className="w-3.5 h-3.5 text-brand-primary" />
+                              {t('nav.profile')}
+                            </Link>
+                            <Link
+                              href="/ayarlar"
+                              onClick={() => setActiveDropdown(null)}
+                              className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold hover:bg-secondary text-foreground transition-colors"
+                            >
+                              <Settings className="w-3.5 h-3.5 text-emerald-500" />
+                              {t('nav.settings')}
+                            </Link>
+                            {(dbUser.role === 'author' || dbUser.role === 'editor' || dbUser.role === 'admin') && (
+                              <Link href="/yazar-paneli" onClick={() => setActiveDropdown(null)} className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold hover:bg-secondary text-foreground transition-colors">
+                                <PenLine className="w-3.5 h-3.5 text-amber-500" />
+                                {t('nav.authorPanel')}
+                              </Link>
+                            )}
+                            {['editor', 'admin'].includes(dbUser.role) && (
+                              <Link href="/editor-paneli" onClick={() => setActiveDropdown(null)} className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold hover:bg-secondary text-foreground transition-colors">
+                                <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+                                {t('nav.editorPanel')}
+                              </Link>
+                            )}
+                            {dbUser.role === 'admin' && (
+                              <Link href="/admin-paneli" onClick={() => setActiveDropdown(null)} className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold hover:bg-secondary text-foreground transition-colors">
+                                <PenLine className="w-3.5 h-3.5 text-purple-400" />
+                                {t('nav.adminPanel')}
+                              </Link>
+                            )}
+                          </div>
 
-                          <button
-                            onClick={async () => {
-                              const { signOut } = await import('firebase/auth');
-                              const { auth } = await import('@/lib/firebase/clientApp');
-                              await signOut(auth);
-                              window.location.href = '/';
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-destructive/10 text-destructive transition-colors text-left"
-                          >
-                            <LogIn className="w-3.5 h-3.5" />
-                            {t('nav.logout')}
-                          </button>
+                          {/* Alt: Hesaba Geç + Çıkış */}
+                          <div className="p-2 space-y-1">
+                            <Link
+                              href="/giris-yap"
+                              onClick={() => setActiveDropdown(null)}
+                              className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border/60 hover:bg-secondary text-xs font-bold text-foreground transition-colors"
+                            >
+                              <LogIn className="w-3.5 h-3.5" />
+                              Mevcut Hesaba Giriş Yap
+                            </Link>
+                            <Link
+                              href="/kayit-ol"
+                              onClick={() => setActiveDropdown(null)}
+                              className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border/60 hover:bg-secondary text-xs font-bold text-foreground transition-colors"
+                            >
+                              <Plus className="w-3.5 h-3.5 text-brand-primary" />
+                              <span>Yeni Hesap <span className="text-brand-primary">+</span></span>
+                            </Link>
+                            <button
+                              onClick={async () => {
+                                try { sessionStorage.removeItem('zk_dbuser_cache'); } catch {}
+                                if (signOutUser) await signOutUser();
+                                else { const { signOut } = await import('firebase/auth'); const { auth } = await import('@/lib/firebase/clientApp'); await signOut(auth); }
+                                window.location.href = '/';
+                              }}
+                              className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-destructive/10 text-destructive text-xs font-bold transition-colors text-left"
+                            >
+                              <LogOut className="w-3.5 h-3.5" />
+                              {t('nav.logout')}
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -544,7 +771,7 @@ export default function Navbar() {
                 ) : (
                   <Link
                     href="/giris-yap"
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-erciyes-red text-white hover:bg-red-800 transition-colors duration-200"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-brand-primary text-white hover:bg-brand-primary-hover transition-colors duration-200"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     {t('nav.login')}
@@ -552,32 +779,46 @@ export default function Navbar() {
                 )}
               </div>
               
-              {/* Mobil: Sağ Üst Hızlı Çıkış/Ayarlar Menüsü (Hamburger Yerine Doğrudan İkonlar) */}
-              <div className="md:hidden flex items-center gap-1">
+              {/* Mobil: Sağ Üst Araçlar & Profil Menüsü */}
+              <div className="md:hidden flex items-center gap-1.5">
                 {isAuthenticated && (
                   <Link
                     href="/bildirimler"
                     className={cn(
                       "p-1.5 rounded-lg text-muted-foreground relative touch-manipulation",
-                      pathname === '/bildirimler' && "text-erciyes-red"
+                      pathname === '/bildirimler' && "text-brand-primary"
                     )}
                   >
                     <Bell className="w-5 h-5" />
-                    <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-erciyes-red" />
+                    {unreadNotificationCount > 0 && (
+                      <span className="absolute -top-1 -right-1 px-1 min-w-[16px] h-4 rounded-full bg-brand-primary text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                        {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+                      </span>
+                    )}
                   </Link>
                 )}
 
-                <Link
-                  href="/ayarlar"
-                  className={cn(
-                    "p-1.5 rounded-lg text-muted-foreground active:bg-secondary/60 transition-colors touch-manipulation",
-                    pathname === '/ayarlar' && "text-erciyes-red"
-                  )}
-                  aria-label="Ayarlar"
-                >
-                  <Settings className="w-5 h-5" />
-                </Link>
+                {/* Kırmızı Ekle Butonu */}
+                {isAuthenticated ? (
+                  <button
+                    onClick={() => setShowMobileAddMenu(true)}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-primary text-white text-xs font-bold shadow-md shadow-brand-primary/20 active:scale-95 transition-all touch-manipulation"
+                    aria-label="Hızlı Ekle"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Ekle</span>
+                  </button>
+                ) : (
+                  <Link
+                    href="/giris-yap"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-primary text-white text-xs font-bold shadow-md shadow-brand-primary/20 active:scale-95 transition-all touch-manipulation"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>Giriş</span>
+                  </Link>
+                )}
 
+                {/* Tema Değiştirici */}
                 <button
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
                   className="p-1.5 rounded-lg text-muted-foreground active:bg-secondary/60 transition-colors touch-manipulation"
@@ -586,21 +827,34 @@ export default function Navbar() {
                   {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                 </button>
 
-                {isAuthenticated && (
+                {/* Hesap İşareti Sağ Üstte */}
+                {isAuthenticated && dbUser ? (
                   <button
-                    onClick={async () => {
-                      if (confirm('Çıkış yapmak istediğinize emin misiniz?')) {
-                        const { signOut } = await import('firebase/auth');
-                        const { auth } = await import('@/lib/firebase/clientApp');
-                        await signOut(auth);
-                        window.location.href = '/';
-                      }
-                    }}
-                    className="p-1.5 rounded-lg text-muted-foreground active:bg-secondary/60 hover:text-destructive transition-colors touch-manipulation"
-                    aria-label="Çıkış Yap"
+                    onClick={() => setShowAccountSwitcher(true)}
+                    className="p-0.5 rounded-full text-muted-foreground active:bg-secondary/60 transition-colors touch-manipulation flex items-center justify-center"
+                    aria-label="Hesap Değiştir / Profil"
                   >
-                    <LogOut className="w-5 h-5" />
+                    {dbUser.avatar_url ? (
+                      <div className={cn(
+                        "relative w-7 h-7 rounded-full overflow-hidden border-2",
+                        pathname.startsWith(`/${dbUser.username}`) ? "border-brand-primary" : "border-border"
+                      )}>
+                        <Image src={dbUser.avatar_url} alt={dbUser.username} fill sizes="28px" className="object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-foreground border border-border">
+                        <User className="w-4 h-4" />
+                      </div>
+                    )}
                   </button>
+                ) : (
+                  <Link
+                    href="/giris-yap"
+                    className="p-1.5 rounded-lg text-muted-foreground active:bg-secondary/60 transition-colors touch-manipulation"
+                    aria-label="Giriş Yap"
+                  >
+                    <User className="w-5 h-5" />
+                  </Link>
                 )}
               </div>
 
@@ -609,111 +863,79 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* MOBİL BOTTOM NAVIGATION BAR (Instagram / LinkedIn tarzı) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border/80 flex justify-around items-center h-14 md:hidden pb-safe">
+      {/* MOBİL BOTTOM NAVIGATION BAR */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border/80 flex justify-around items-center h-14 md:hidden pb-safe px-1">
         {/* Anasayfa */}
         <Link 
           href="/" 
           className={cn(
-            "flex flex-col items-center justify-center w-10 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
-            pathname === '/' && "text-erciyes-red"
+            "flex flex-col items-center justify-center flex-1 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
+            pathname === '/' && "text-brand-primary font-bold"
           )}
         >
-          <Flame className="w-5.5 h-5.5" />
+          <Home className="w-4.5 h-4.5" />
+          <span className="text-[9px] font-medium mt-0.5 whitespace-nowrap">Anasayfa</span>
         </Link>
 
         {/* Projeler */}
         <Link 
           href="/projeler" 
           className={cn(
-            "flex flex-col items-center justify-center w-10 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
-            pathname.startsWith('/projeler') && "text-erciyes-red"
+            "flex flex-col items-center justify-center flex-1 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
+            pathname.startsWith('/projeler') && "text-brand-primary font-bold"
           )}
         >
-          <FolderDot className="w-5.5 h-5.5" />
+          <FolderDot className="w-4.5 h-4.5" />
+          <span className="text-[9px] font-medium mt-0.5 whitespace-nowrap">Projeler</span>
         </Link>
 
         {/* Makaleler */}
         <Link 
           href="/makale" 
           className={cn(
-            "flex flex-col items-center justify-center w-10 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
-            pathname.startsWith('/makale') && "text-erciyes-red"
+            "flex flex-col items-center justify-center flex-1 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
+            pathname.startsWith('/makale') && "text-brand-primary font-bold"
           )}
         >
-          <PenLine className="w-5.5 h-5.5" />
+          <BookOpen className="w-4.5 h-4.5" />
+          <span className="text-[9px] font-medium mt-0.5 whitespace-nowrap">Makaleler</span>
         </Link>
 
-        {/* Artı (+) Ekleme Butonu (Ortada) */}
-        {isAuthenticated ? (
-          <button 
-            onClick={() => setShowMobileAddMenu(true)} 
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-erciyes-red text-white shadow-lg shadow-erciyes-red/20 active:scale-90 transition-all touch-manipulation flex-shrink-0"
-          >
-            <Plus className="w-5.5 h-5.5" />
-          </button>
-        ) : (
-          <Link
-            href="/giris-yap"
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-erciyes-red text-white shadow-lg shadow-erciyes-red/20 active:scale-90 transition-all touch-manipulation flex-shrink-0"
-          >
-            <LogIn className="w-5 h-5" />
-          </Link>
-        )}
+        {/* Kulüpler */}
+        <Link 
+          href="/kulupler" 
+          className={cn(
+            "flex flex-col items-center justify-center flex-1 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
+            pathname.startsWith('/kulupler') && "text-brand-primary font-bold"
+          )}
+        >
+          <Users className="w-4.5 h-4.5" />
+          <span className="text-[9px] font-medium mt-0.5 whitespace-nowrap">Kulüpler</span>
+        </Link>
 
         {/* Forum */}
         <Link 
           href="/forum" 
           className={cn(
-            "flex flex-col items-center justify-center w-10 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
-            pathname.startsWith('/forum') && "text-erciyes-red"
+            "flex flex-col items-center justify-center flex-1 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
+            pathname.startsWith('/forum') && "text-brand-primary font-bold"
           )}
         >
-          <MessageSquare className="w-5.5 h-5.5" />
+          <MessageSquare className="w-4.5 h-4.5" />
+          <span className="text-[9px] font-medium mt-0.5 whitespace-nowrap">Forum</span>
         </Link>
 
         {/* Keşfet */}
         <Link 
           href="/kesfet" 
           className={cn(
-            "flex flex-col items-center justify-center w-10 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
-            pathname.startsWith('/kesfet') && "text-erciyes-red"
+            "flex flex-col items-center justify-center flex-1 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
+            pathname.startsWith('/kesfet') && "text-brand-primary font-bold"
           )}
         >
-          <Compass className="w-5.5 h-5.5" />
+          <Compass className="w-4.5 h-4.5" />
+          <span className="text-[9px] font-medium mt-0.5 whitespace-nowrap">Keşfet</span>
         </Link>
-
-        {/* Profil veya Giriş */}
-        {isAuthenticated && dbUser ? (
-          <Link 
-            href={`/${dbUser.username}`}
-            className={cn(
-              "flex flex-col items-center justify-center w-10 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
-              pathname.startsWith(`/${dbUser.username}`) && "text-erciyes-red"
-            )}
-          >
-            {dbUser.avatar_url ? (
-              <div className={cn(
-                "relative w-6 h-6 rounded-full overflow-hidden border",
-                pathname.startsWith(`/${dbUser.username}`) ? "border-erciyes-red" : "border-border"
-              )}>
-                <Image src={dbUser.avatar_url} alt={dbUser.username} fill className="object-cover" />
-              </div>
-            ) : (
-              <User className="w-5.5 h-5.5" />
-            )}
-          </Link>
-        ) : (
-          <Link 
-            href="/giris-yap"
-            className={cn(
-              "flex flex-col items-center justify-center w-10 h-full text-muted-foreground transition-all active:scale-95 touch-manipulation", 
-              pathname === '/giris-yap' && "text-erciyes-red"
-            )}
-          >
-            <User className="w-5.5 h-5.5" />
-          </Link>
-        )}
       </div>
 
       {/* MOBİL HIZLI EKLEME DRAWER / BOTTOM SHEET */}
@@ -738,7 +960,7 @@ export default function Navbar() {
             >
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
                 <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
-                  <PlusCircle className="w-4 h-4 text-erciyes-red" />
+                  <PlusCircle className="w-4 h-4 text-brand-primary" />
                   {activeAddTab === 'menu' ? 'Hızlı Ekle / Paylaş' : 'Yeni Gönderi Paylaş'}
                 </h3>
                 <button 
@@ -753,17 +975,13 @@ export default function Navbar() {
                 <div className="grid grid-cols-1 gap-2 pt-2">
                   <button
                     onClick={() => {
-                      if (pathname === '/') {
-                        setShowMobileAddMenu(false);
-                        setTimeout(() => window.dispatchEvent(new CustomEvent('open-post-modal')), 300);
-                      } else {
-                        setActiveAddTab('post');
-                      }
+                      setShowMobileAddMenu(false);
+                      setTimeout(() => window.dispatchEvent(new CustomEvent('open-post-modal')), 150);
                     }}
                     className="flex items-center justify-between p-3.5 rounded-2xl bg-secondary/40 border border-border/80 hover:bg-secondary text-sm font-semibold transition-all active:scale-[0.99] touch-manipulation w-full text-left"
                   >
                     <div className="flex items-center gap-3">
-                      <MessageSquare className="w-4 h-4 text-erciyes-red" />
+                      <MessageSquare className="w-4 h-4 text-brand-primary" />
                       <span>Gönderi Paylaş</span>
                     </div>
                     <ArrowRight className="w-4 h-4 text-muted-foreground" />
@@ -772,11 +990,7 @@ export default function Navbar() {
                   <button
                     onClick={() => {
                       setShowMobileAddMenu(false);
-                      if (pathname === '/') {
-                        setTimeout(() => window.dispatchEvent(new CustomEvent('open-project-modal')), 300);
-                      } else {
-                        window.location.href = '/?yeni_proje=true';
-                      }
+                      setTimeout(() => window.dispatchEvent(new CustomEvent('open-project-modal')), 150);
                     }}
                     className="flex items-center justify-between p-3.5 rounded-2xl bg-secondary/40 border border-border/80 hover:bg-secondary text-sm font-semibold transition-all active:scale-[0.99] touch-manipulation w-full text-left"
                   >
@@ -830,14 +1044,14 @@ export default function Navbar() {
                     value={postContent}
                     onChange={(e) => setPostContent(e.target.value)}
                     placeholder="Kampüste neler oluyor?"
-                    className="w-full min-h-[100px] p-3 rounded-xl border border-border bg-secondary/20 focus:outline-none focus:ring-1 focus:ring-erciyes-red text-sm resize-none"
+                    className="w-full min-h-[100px] p-3 rounded-xl border border-border bg-secondary/20 focus:outline-none focus:ring-1 focus:ring-brand-primary text-sm resize-none"
                   />
 
                   {/* Resim Yükleme ve Önizleme */}
                   <div className="flex flex-wrap gap-2 items-center">
                     {postImages.map((img, i) => (
                       <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border border-border">
-                        <Image src={img} alt="Post image" fill className="object-cover" />
+                        <Image src={img} alt="Post image" fill sizes="64px" className="object-cover" />
                         <button
                           type="button"
                           onClick={() => setPostImages((prev) => prev.filter((_, idx) => idx !== i))}
@@ -850,14 +1064,14 @@ export default function Navbar() {
 
                     {isUploading ? (
                       <div className="w-16 h-16 rounded-lg border border-dashed border-border flex flex-col items-center justify-center bg-secondary/10">
-                        <Loader2 className="w-4 h-4 animate-spin text-erciyes-red" />
+                        <Loader2 className="w-4 h-4 animate-spin text-brand-primary" />
                         <span className="text-[8px] text-muted-foreground mt-1">
                           {uploadProgress ? `${Math.round(uploadProgress)}%` : 'Yükleniyor'}
                         </span>
                       </div>
                     ) : (
                       postImages.length < 4 && (
-                        <label className="w-16 h-16 rounded-lg border border-dashed border-border/80 hover:border-erciyes-red flex flex-col items-center justify-center cursor-pointer hover:bg-secondary/30 transition-all">
+                        <label className="w-16 h-16 rounded-lg border border-dashed border-border/80 hover:border-brand-primary flex flex-col items-center justify-center cursor-pointer hover:bg-secondary/30 transition-all">
                           <Camera className="w-4.5 h-4.5 text-muted-foreground" />
                           <span className="text-[8px] text-muted-foreground mt-1">Fotoğraf</span>
                           <input
@@ -888,7 +1102,7 @@ export default function Navbar() {
                       type="button"
                       disabled={isSubmitting || !postContent.trim()}
                       onClick={handlePostSubmit}
-                      className="flex-1 py-2.5 rounded-xl bg-erciyes-red text-white hover:bg-red-800 text-xs font-semibold disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2.5 rounded-xl bg-brand-primary text-white hover:bg-brand-primary-hover text-xs font-semibold disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
                     >
                       {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       Paylaş
@@ -896,6 +1110,172 @@ export default function Navbar() {
                   </div>
                 </div>
               )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* INSTAGRAM TARZI HESAP DEĞIŞTIRICI MODAL */}
+      <AnimatePresence>
+        {showAccountSwitcher && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50"
+              onClick={() => setShowAccountSwitcher(false)}
+            />
+            {/* Bottom Sheet */}
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
+              className="fixed bottom-0 left-0 right-0 bg-card rounded-t-3xl border-t border-border z-50 pb-safe overflow-hidden"
+            >
+              {/* Üst çizgi */}
+              <div className="flex justify-center pt-3 pb-1">
+                <div className="w-10 h-1 rounded-full bg-border" />
+              </div>
+
+              {/* Logo alanı */}
+              <div className="flex items-center justify-between px-5 pt-2 pb-3">
+                <button
+                  onClick={() => {
+                    setShowAccountSwitcher(false);
+                    setIsEditingAccountsMode(false);
+                  }}
+                  className="p-2 rounded-full text-muted-foreground hover:bg-secondary transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="text-center">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Hesaplar</p>
+                  <p className="text-xs font-black text-foreground" style={{ fontFamily: 'var(--font-display)' }}>ideora</p>
+                </div>
+                <button
+                  onClick={() => setIsEditingAccountsMode((prev) => !prev)}
+                  className="text-xs font-bold text-brand-primary hover:underline px-2 py-1"
+                >
+                  {isEditingAccountsMode ? 'Bitti' : 'Düzenle'}
+                </button>
+              </div>
+
+              {/* Hesap Listesi */}
+              <div className="px-4 pb-2 space-y-2 max-h-72 overflow-y-auto">
+                {/* Mevcut aktif hesap */}
+                {dbUser && (
+                  <button
+                    onClick={() => { setShowAccountSwitcher(false); window.location.href = `/${dbUser.username}`; }}
+                    className="w-full flex items-center gap-3.5 p-3.5 rounded-2xl bg-secondary/30 border border-brand-primary/20 hover:bg-secondary/60 transition-all active:scale-[0.99] touch-manipulation text-left"
+                  >
+                    {dbUser.avatar_url ? (
+                      <div className="relative w-11 h-11 rounded-full overflow-hidden border-2 border-brand-primary flex-shrink-0">
+                        <Image src={dbUser.avatar_url} alt={dbUser.username} fill sizes="44px" className="object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-11 h-11 rounded-full bg-secondary flex items-center justify-center font-bold text-sm text-foreground border-2 border-brand-primary flex-shrink-0">
+                        {(dbUser.display_name ?? dbUser.username).slice(0,2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-foreground truncate">{dbUser.display_name ?? dbUser.username}</p>
+                      <p className="text-[11px] text-muted-foreground truncate">@{dbUser.username}</p>
+                    </div>
+                    <div className="w-5 h-5 rounded-full bg-brand-primary flex items-center justify-center flex-shrink-0">
+                      <span className="text-white text-[10px] font-black">✓</span>
+                    </div>
+                  </button>
+                )}
+
+                {/* Diğer kayıtlı ve bağlı hesaplar */}
+                {allOtherAccounts.map((acc: UserAccount) => (
+                  <div key={acc.id} className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        if (!isEditingAccountsMode) {
+                          handleSwitch(acc.id);
+                          setShowAccountSwitcher(false);
+                        }
+                      }}
+                      className="flex-1 flex items-center gap-3.5 p-3.5 rounded-2xl bg-secondary/20 border border-border/60 hover:bg-secondary/50 transition-all active:scale-[0.99] touch-manipulation text-left"
+                    >
+                      {acc.avatar_url ? (
+                        <div className="relative w-11 h-11 rounded-full overflow-hidden border border-border flex-shrink-0">
+                          <Image src={acc.avatar_url} alt={acc.username} fill sizes="44px" className="object-cover" />
+                        </div>
+                      ) : (
+                        <div className="w-11 h-11 rounded-full bg-secondary/60 flex items-center justify-center font-bold text-sm text-muted-foreground border border-border flex-shrink-0">
+                          {(acc.display_name ?? acc.username ?? '?').slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-foreground truncate">{acc.display_name ?? acc.username}</p>
+                          {acc.is_linked ? (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-accent/15 text-brand-accent border border-brand-accent/30">
+                              Merkez Bağlı
+                            </span>
+                          ) : (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                              Kayıtlı Cihaz
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground truncate">@{acc.username}</p>
+                      </div>
+                      {!isEditingAccountsMode && <span className="text-muted-foreground text-lg leading-none">›</span>}
+                    </button>
+
+                    {/* Düzenleme modunda, Hesaplar Merkezi ile bağlı olmayanlar için sil/çıkış butonu */}
+                    {isEditingAccountsMode && !acc.is_linked && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveLocalAccount(acc.id)}
+                        className="p-3 rounded-2xl border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-all flex-shrink-0"
+                        title="Hesabı Listeden Kaldır"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Alt Butonlar */}
+              <div className="px-4 pt-2 pb-4 space-y-2.5 border-t border-border/40">
+                <Link
+                  href="/giris-yap"
+                  onClick={() => setShowAccountSwitcher(false)}
+                  className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-secondary/40 border border-border/60 hover:bg-secondary transition-all text-sm font-bold text-foreground active:scale-[0.99] touch-manipulation"
+                >
+                  <LogIn className="w-4 h-4" />
+                  Mevcut Hesaba Giriş Yap
+                </Link>
+                <Link
+                  href="/kayit-ol"
+                  onClick={() => setShowAccountSwitcher(false)}
+                  className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-secondary/40 border border-border/60 hover:bg-secondary transition-all text-sm font-bold text-foreground active:scale-[0.99] touch-manipulation"
+                >
+                  <Plus className="w-4 h-4 text-brand-primary" />
+                  Yeni Hesap <span className="text-brand-primary font-black">+</span>
+                </Link>
+                <button
+                  onClick={async () => {
+                    try { sessionStorage.removeItem('zk_dbuser_cache'); } catch {}
+                    if (signOutUser) await signOutUser();
+                    else { const { signOut } = await import('firebase/auth'); const { auth } = await import('@/lib/firebase/clientApp'); await signOut(auth); }
+                    setShowAccountSwitcher(false);
+                    window.location.href = '/';
+                  }}
+                  className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl border border-destructive/20 bg-destructive/5 hover:bg-destructive/10 transition-all text-sm font-bold text-destructive active:scale-[0.99] touch-manipulation"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Çıkış Yap
+                </button>
+              </div>
             </motion.div>
           </>
         )}
@@ -944,7 +1324,7 @@ export default function Navbar() {
                     <div className="flex items-center gap-3 p-3 bg-secondary/30 rounded-2xl border border-border/80 mb-4">
                       {dbUser.avatar_url ? (
                         <div className="w-10 h-10 rounded-full overflow-hidden relative border border-border flex-shrink-0">
-                          <Image src={dbUser.avatar_url} alt={dbUser.username} fill className="object-cover" />
+                          <Image src={dbUser.avatar_url} alt={dbUser.username} fill sizes="40px" className="object-cover" />
                         </div>
                       ) : (
                         <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center font-bold text-muted-foreground border border-border flex-shrink-0">
@@ -962,11 +1342,11 @@ export default function Navbar() {
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-secondary text-sm font-semibold transition-colors touch-manipulation"
                     >
-                      <User className="w-4 h-4 text-erciyes-red" />
+                      <User className="w-4 h-4 text-brand-primary" />
                       <span>{t('nav.profile')}</span>
                     </Link>
 
-                    {(dbUser.role === 'yazar' || dbUser.role === 'editor' || dbUser.role === 'admin') && (
+                    {(dbUser.role === 'author' || dbUser.role === 'editor' || dbUser.role === 'admin') && (
                       <Link
                         href="/yazar-paneli"
                         onClick={() => setIsMobileMenuOpen(false)}
@@ -977,7 +1357,17 @@ export default function Navbar() {
                       </Link>
                     )}
 
-                    {(dbUser.role === 'editor' || dbUser.role === 'admin') && (
+                    {['editor', 'admin'].includes(dbUser.role) && (
+                      <Link
+                        href="/editor-paneli"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center gap-2 px-4 py-3.5 rounded-xl hover:bg-secondary text-sm font-semibold transition-colors touch-manipulation"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-blue-400" />
+                        <span>{t('nav.editorPanel')}</span>
+                      </Link>
+                    )}
+                    {dbUser.role === 'admin' && (
                       <Link
                         href="/admin-paneli"
                         onClick={() => setIsMobileMenuOpen(false)}
@@ -1001,12 +1391,87 @@ export default function Navbar() {
                   <Link
                     href="/giris-yap"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-erciyes-red text-white font-bold justify-center shadow-lg shadow-erciyes-red/20 touch-manipulation"
+                    className="flex items-center gap-3 px-4 py-3.5 rounded-xl bg-brand-primary text-white font-bold justify-center shadow-lg shadow-brand-primary/20 touch-manipulation mb-3"
                   >
                     <LogIn className="w-4 h-4" />
                     <span>{t('nav.login')}</span>
                   </Link>
                 )}
+
+                {/* Mobil Menü Tüm Sayfalar Bağlantısı */}
+                <div className="pt-2 border-t border-border/60">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground px-4 mb-2">
+                    Platform Sayfaları
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5 px-1">
+                    <Link
+                      href="/"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2 p-2.5 rounded-xl text-xs font-semibold transition-colors",
+                        pathname === '/' ? "bg-brand-primary/10 text-brand-primary" : "hover:bg-secondary text-foreground"
+                      )}
+                    >
+                      <Home className="w-4 h-4" />
+                      <span>Anasayfa</span>
+                    </Link>
+                    <Link
+                      href="/projeler"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2 p-2.5 rounded-xl text-xs font-semibold transition-colors",
+                        pathname.startsWith('/projeler') ? "bg-brand-primary/10 text-brand-primary" : "hover:bg-secondary text-foreground"
+                      )}
+                    >
+                      <FolderDot className="w-4 h-4" />
+                      <span>Projeler</span>
+                    </Link>
+                    <Link
+                      href="/makale"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2 p-2.5 rounded-xl text-xs font-semibold transition-colors",
+                        pathname.startsWith('/makale') ? "bg-brand-primary/10 text-brand-primary" : "hover:bg-secondary text-foreground"
+                      )}
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      <span>Makaleler</span>
+                    </Link>
+                    <Link
+                      href="/kulupler"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2 p-2.5 rounded-xl text-xs font-semibold transition-colors",
+                        pathname.startsWith('/kulupler') ? "bg-brand-primary/10 text-brand-primary" : "hover:bg-secondary text-foreground"
+                      )}
+                    >
+                      <Users className="w-4 h-4" />
+                      <span>Kulüpler</span>
+                    </Link>
+                    <Link
+                      href="/forum"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2 p-2.5 rounded-xl text-xs font-semibold transition-colors",
+                        pathname.startsWith('/forum') ? "bg-brand-primary/10 text-brand-primary" : "hover:bg-secondary text-foreground"
+                      )}
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                      <span>Forum</span>
+                    </Link>
+                    <Link
+                      href="/kesfet"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2 p-2.5 rounded-xl text-xs font-semibold transition-colors",
+                        pathname.startsWith('/kesfet') ? "bg-brand-primary/10 text-brand-primary" : "hover:bg-secondary text-foreground"
+                      )}
+                    >
+                      <Compass className="w-4 h-4" />
+                      <span>Keşfet</span>
+                    </Link>
+                  </div>
+                </div>
               </div>
 
               {/* Alt: Hesap Değiştirici, Tema & Çıkış */}
@@ -1028,20 +1493,13 @@ export default function Navbar() {
                   </div>
                 )}
 
-                <button
-                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-secondary text-sm font-semibold transition-colors touch-manipulation"
-                >
-                  {theme === 'dark' ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
-                  <span>{theme === 'dark' ? 'Açık Tema' : 'Karanlık Tema'}</span>
-                </button>
 
                 {isAuthenticated && (
                   <button
                     onClick={async () => {
-                      const { signOut } = await import('firebase/auth');
-                      const { auth } = await import('@/lib/firebase/clientApp');
-                      await signOut(auth);
+                      try { sessionStorage.removeItem('zk_dbuser_cache'); } catch {}
+                      if (signOutUser) await signOutUser();
+                      else { const { signOut } = await import('firebase/auth'); const { auth } = await import('@/lib/firebase/clientApp'); await signOut(auth); }
                       window.location.href = '/';
                     }}
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-destructive/10 text-destructive text-sm font-bold transition-colors text-left touch-manipulation"
@@ -1056,8 +1514,7 @@ export default function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* OmniSearch Modal */}
-      <OmniSearch isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+
     </>
   );
 }

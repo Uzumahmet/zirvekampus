@@ -44,23 +44,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // Nested key'leri (örn: "nav.home") okumak için yardımcı fonksiyon
   const t = (keyPath: string): string => {
     const keys = keyPath.split('.');
-    let result: any = DICTIONARIES[language] || DICTIONARIES['tr'];
+    let result: unknown = DICTIONARIES[language] || DICTIONARIES['tr'];
 
     for (const key of keys) {
-      if (result && result[key] !== undefined) {
-        result = result[key];
+      if (result && typeof result === 'object' && key in result) {
+        result = (result as Record<string, unknown>)[key];
       } else {
         // Çeviri bulunamazsa Türkçe karşılığını dene
-        let fallback: any = DICTIONARIES['tr'];
+        let fallback: unknown = DICTIONARIES['tr'];
         for (const fKey of keys) {
-          if (fallback && fallback[fKey] !== undefined) {
-            fallback = fallback[fKey];
+          if (fallback && typeof fallback === 'object' && fKey in fallback) {
+            fallback = (fallback as Record<string, unknown>)[fKey];
           } else {
             fallback = keyPath; // Hiç bulunamazsa keyPath'i döndür
             break;
           }
         }
-        return fallback;
+        return typeof fallback === 'string' ? fallback : keyPath;
       }
     }
 

@@ -63,14 +63,14 @@ export async function GET(
     // 3. Başvuruları yerleştir
     const finalRecruitments = await Promise.all(
       (recruitments || []).map(async (rec) => {
-        let applications: any[] = [];
-        let myApplication: any = null;
+        let applications: unknown[] = [];
+        let myApplication: unknown = null;
 
         if (isManager) {
           // Yöneticiler tüm başvuruları görebilir
           const { data: apps } = await supabaseAdmin
             .from('club_recruitment_applications')
-            .select('*, user:user_id(username, display_name, avatar_url, email, school_email, phone_number, fakulte)')
+            .select('*, user:user_id(username, display_name, avatar_url, email, school_email, phone_number, faculty)')
             .eq('recruitment_id', rec.id)
             .order('created_at', { ascending: false });
           applications = apps || [];
@@ -96,8 +96,8 @@ export async function GET(
     );
 
     return NextResponse.json({ recruitments: finalRecruitments });
-  } catch (err: any) {
-    console.error('[Club Recruitments GET] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Recruitments GET] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'İlanlar yüklenemedi' }, { status: 500 });
   }
 }
@@ -123,7 +123,7 @@ export async function POST(
 
     const { data: club, error: clubErr } = await supabaseAdmin
       .from('clubs')
-      .select('id, president_id')
+      .select('id, name, president_id')
       .eq('slug', slug)
       .single();
 
@@ -198,9 +198,24 @@ export async function POST(
 
     if (insertErr) throw insertErr;
 
+    // Anasayfa akışına (gonderiler) sistem gönderisi olarak ekle
+    try {
+      const postDescription = `📢 **KULÜP İLAN / BAŞVURU: ${title.trim()}** 📢\n\n🏛️ **Kulüp:** ${club.name || 'Kulüp'}\n🎯 **Pozisyon:** ${title.trim()}\n\n📝 **Açıklama & Nitelikler:**\n${description.trim()}${requirements && requirements.length > 0 ? `\n\n**Aranan Nitelikler:**\n- ${requirements.join('\n- ')}` : ''}\n\n👉 Başvuru yapmak ve detayları görmek için kulüp sayfamızı ziyaret edin:\n/kulup/${slug}`;
+
+      await supabaseAdmin.from('posts').insert({
+        author_id: decoded.uid,
+        description: postDescription,
+        fakulte: 'kulup_ilani',
+        image_urls: [],
+        tags: ['kulup_ilani', slug],
+      });
+    } catch (postErr) {
+      console.error('[Club Recruitments POST] Sistem gönderisi ekleme hatası:', postErr);
+    }
+
     return NextResponse.json({ recruitment: newRec });
-  } catch (err: any) {
-    console.error('[Club Recruitments POST] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Recruitments POST] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'İşlem gerçekleştirilemedi' }, { status: 500 });
   }
 }
@@ -295,8 +310,8 @@ export async function PUT(
     }
 
     return NextResponse.json({ application: updatedApp });
-  } catch (err: any) {
-    console.error('[Club Recruitments PUT] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Recruitments PUT] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Başvuru güncellenemedi' }, { status: 500 });
   }
 }
@@ -348,9 +363,21 @@ export async function DELETE(
 
     if (deleteErr) throw deleteErr;
 
+    // Bağlantılı sistem gönderisini de gonderiler tablosundan temizle
+    try {
+      await supabaseAdmin
+        .from('posts')
+        .delete()
+        .eq('author_id', decoded.uid)
+        .eq('fakulte', 'kulup_ilani')
+        .ilike('description', `%/kulup/${slug}%`);
+    } catch (e) {
+      console.warn('[Club Recruitments DELETE] Sistem gönderisi silme uyarısı:', e);
+    }
+
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    console.error('[Club Recruitments DELETE] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Recruitments DELETE] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'İlan silinemedi' }, { status: 500 });
   }
 }

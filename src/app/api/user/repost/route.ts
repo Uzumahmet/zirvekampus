@@ -14,15 +14,15 @@ export async function POST(request: Request) {
     const userId = decodedToken.uid;
 
     const body = await request.json();
-    const { ogeId, ogeTipi } = body; // ogeTipi: 'article' | 'forum' | 'project'
+    const { ogeId, ogeTipi, quoteText } = body; // ogeTipi: 'article' | 'forum' | 'project' | 'gonderi'
 
-    if (!ogeId || !['article', 'forum', 'project'].includes(ogeTipi)) {
+    if (!ogeId || !['article', 'forum', 'project', 'gonderi'].includes(ogeTipi)) {
       return NextResponse.json({ error: 'Geçersiz parametreler.' }, { status: 400 });
     }
 
     // 1. __reposts isimli koleksiyonu bul veya oluştur
     let { data: collection, error: findError } = await supabaseAdmin
-      .from('koleksiyonlar')
+      .from('collections')
       .select('id')
       .eq('user_id', userId)
       .eq('name', '__reposts')
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
     if (!collection) {
       const { data: newCol, error: createError } = await supabaseAdmin
-        .from('koleksiyonlar')
+        .from('collections')
         .insert({
           user_id: userId,
           name: '__reposts',
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 
     // 2. Öğenin zaten repost edilip edilmediğini kontrol et
     const { data: existingOge } = await supabaseAdmin
-      .from('koleksiyon_ogeleri')
+      .from('collection_items')
       .select('*')
       .eq('koleksiyon_id', collection.id)
       .eq('oge_id', ogeId)
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
     if (existingOge) {
       // Zaten repost edilmişse, repostu kaldır (Toggle)
       const { error: deleteError } = await supabaseAdmin
-        .from('koleksiyon_ogeleri')
+        .from('collection_items')
         .delete()
         .eq('koleksiyon_id', collection.id)
         .eq('oge_id', ogeId)
@@ -73,14 +73,16 @@ export async function POST(request: Request) {
     } else {
       // Repost et
       const { error: insertError } = await supabaseAdmin
-        .from('koleksiyon_ogeleri')
+        .from('collection_items')
         .insert({
           koleksiyon_id: collection.id,
           oge_id: ogeId,
-          oge_tipi: ogeTipi
+          oge_tipi: ogeTipi,
+          quote_text: quoteText?.trim() || null
         });
 
       if (insertError) {
+        console.error('[Repost API] Insert hatası:', insertError);
         return NextResponse.json({ error: 'Yeniden paylaşılamadı.' }, { status: 500 });
       }
 
@@ -113,7 +115,7 @@ export async function GET(request: Request) {
     }
 
     const { data: collection } = await supabaseAdmin
-      .from('koleksiyonlar')
+      .from('collections')
       .select('id')
       .eq('user_id', userId)
       .eq('name', '__reposts')
@@ -124,7 +126,7 @@ export async function GET(request: Request) {
     }
 
     const { data: oge } = await supabaseAdmin
-      .from('koleksiyon_ogeleri')
+      .from('collection_items')
       .select('*')
       .eq('koleksiyon_id', collection.id)
       .eq('oge_id', ogeId)

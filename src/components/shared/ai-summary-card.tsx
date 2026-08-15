@@ -61,17 +61,17 @@ export default function AiSummaryCard({ initialSummary }: AiSummaryCardProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: 'easeOut' }}
-      className="relative overflow-hidden rounded-2xl border border-erciyes-red/20 bg-gradient-to-br from-erciyes-red/5 via-card to-card p-6 shadow-glow-red/10"
+      className="relative overflow-hidden rounded-2xl border border-brand-primary/20 bg-gradient-to-br from-brand-primary/5 via-card to-card p-6 shadow-glow-brand/10"
     >
       {/* Dekoratif Arka Plan */}
-      <div className="absolute top-0 right-0 w-48 h-48 bg-erciyes-red/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-32 h-32 bg-erciyes-gold/5 rounded-full blur-2xl pointer-events-none" />
+      <div className="absolute top-0 right-0 w-48 h-48 bg-brand-primary/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-32 h-32 bg-brand-accent/5 rounded-full blur-2xl pointer-events-none" />
 
       {/* Başlık */}
       <div className="relative flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-erciyes-red/10 border border-erciyes-red/20 flex items-center justify-center">
-            <Bot className="w-4 h-4 text-erciyes-red" />
+          <div className="w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center">
+            <Bot className="w-4 h-4 text-brand-primary" />
           </div>
           <div>
             <h2 className="font-bold text-sm text-foreground">Günün AI Özeti</h2>
@@ -104,7 +104,7 @@ export default function AiSummaryCard({ initialSummary }: AiSummaryCardProps) {
           <p className="text-sm text-foreground/90 leading-relaxed">
             {displayText}
             {displayText.length < summary.length && (
-              <span className="animate-pulse text-erciyes-red">|</span>
+              <span className="animate-pulse text-brand-primary">|</span>
             )}
           </p>
         )}
@@ -120,7 +120,7 @@ export default function AiSummaryCard({ initialSummary }: AiSummaryCardProps) {
         >
           <Link
             href="/makale"
-            className="flex items-center gap-1.5 text-xs font-medium text-erciyes-red hover:text-erciyes-red/80 transition-colors group"
+            className="flex items-center gap-1.5 text-xs font-medium text-brand-primary hover:text-brand-primary/80 transition-colors group"
           >
             Tüm güncel makaleleri gör
             <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
@@ -129,7 +129,7 @@ export default function AiSummaryCard({ initialSummary }: AiSummaryCardProps) {
       )}
 
       {/* Kırmızı Sol Kenar Çizgisi */}
-      <div className="absolute left-0 top-6 bottom-6 w-0.5 bg-gradient-to-b from-transparent via-erciyes-red to-transparent rounded-full" />
+      <div className="absolute left-0 top-6 bottom-6 w-0.5 bg-gradient-to-b from-transparent via-brand-primary to-transparent rounded-full" />
     </motion.div>
   );
 }

@@ -1,0 +1,850 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;600;700&family=Outfit:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Roboto:wght@400;500;700&display=swap');
+
+/* Custom Editor Styles for Word Ribbon, A4 Paginated Canvas, Monaco & Mermaid Nodes */
+
+@keyframes pulse-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: pulse-shimmer 1.5s infinite;
+}
+
+/* TipTap ProseMirror Core Styles */
+.ProseMirror {
+  outline: none;
+  min-height: 500px;
+  font-family: inherit;
+  line-height: 1.8;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  color: #a1a1aa;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Selected Block Highlight (Notion style focus) */
+.ProseMirror-selectednode {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Remove default full-width blue outline on custom node view wrappers */
+.ProseMirror figure[data-type="custom-image"].ProseMirror-selectednode,
+.ProseMirror .code-block-wrapper.ProseMirror-selectednode,
+.ProseMirror [data-node-view-wrapper].ProseMirror-selectednode,
+.ProseMirror [data-node-view-wrapper] {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Float Text Wrapping & Alignment Rules */
+.ProseMirror figure[data-type="custom-image"] {
+  display: block;
+  max-width: 100%;
+  transition: width 0.15s ease-out;
+}
+
+.ProseMirror figure[data-type="custom-image"][data-alignment="float-left"] {
+  float: left;
+  margin: 0.5rem 1.5rem 1rem 0 !important;
+  clear: none;
+}
+
+.ProseMirror figure[data-type="custom-image"][data-alignment="float-right"] {
+  float: right;
+  margin: 0.5rem 0 1rem 1.5rem !important;
+  clear: none;
+}
+
+.ProseMirror figure[data-type="custom-image"][data-alignment="left"] {
+  margin: 1.5rem auto 1.5rem 0 !important;
+}
+
+.ProseMirror figure[data-type="custom-image"][data-alignment="center"] {
+  margin: 1.5rem auto !important;
+}
+
+.ProseMirror figure[data-type="custom-image"][data-alignment="right"] {
+  margin: 1.5rem 0 1.5rem auto !important;
+}
+
+.ProseMirror figure[data-type="custom-image"][data-alignment="full-bleed"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 2rem 0 !important;
+}
+
+/* Clearfix so following blocks wrap properly */
+.ProseMirror::after,
+.ProseMirror figure[data-type="custom-image"]::after {
+  content: "";
+  display: table;
+  clear: both;
+}
+
+/* Custom Image Frame Themes */
+.image-frame-glass {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  border-radius: 1.5rem;
+}
+
+.image-frame-polaroid {
+  background: #ffffff;
+  padding: 10px 10px 24px 10px;
+  border-radius: 8px;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+  color: #1e293b;
+}
+
+.dark .image-frame-polaroid {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+.image-frame-neon {
+  border-radius: 1.5rem;
+  border: 2px solid #8b2635;
+  box-shadow: 0 0 20px rgba(139, 38, 53, 0.5), inset 0 0 15px rgba(139, 38, 53, 0.3);
+}
+
+/* Touch & Pointer Events for Resize Handles */
+.resize-handle-touch {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+
+
+/* MS Word Ribbon Custom Scrollbars */
+.ribbon-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+
+.ribbon-scroll::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 4px;
+}
+
+.ribbon-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* =========================================================
+   LIST STYLES (BULLET, NUMBERED & TASK LISTS)
+   ========================================================= */
+
+/* Unordered / Bullet Lists */
+.ProseMirror ul {
+  list-style-type: disc !important;
+  padding-left: 1.6rem !important;
+  margin-top: 0.5rem !important;
+  margin-bottom: 0.75rem !important;
+}
+
+.ProseMirror ul ul {
+  list-style-type: circle !important;
+  margin-top: 0.25rem !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.ProseMirror ul ul ul {
+  list-style-type: square !important;
+}
+
+/* Ordered / Numbered Lists */
+.ProseMirror ol {
+  list-style-type: decimal !important;
+  padding-left: 1.6rem !important;
+  margin-top: 0.5rem !important;
+  margin-bottom: 0.75rem !important;
+}
+
+.ProseMirror ol ol {
+  list-style-type: lower-alpha !important;
+  margin-top: 0.25rem !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.ProseMirror ol ol ol {
+  list-style-type: lower-roman !important;
+}
+
+/* List Item Styles */
+.ProseMirror li {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+  line-height: 1.7;
+}
+
+.ProseMirror li > p {
+  margin-top: 0 !important;
+  margin-bottom: 0.25rem !important;
+}
+
+/* Marker Styling */
+.ProseMirror ol > li::marker {
+  font-weight: 600;
+  color: #8b2635;
+}
+
+.dark .ProseMirror ol > li::marker {
+  color: #f87171;
+}
+
+.ProseMirror ul > li::marker {
+  color: #8b2635;
+}
+
+.dark .ProseMirror ul > li::marker {
+  color: #f87171;
+}
+
+/* Task List Checkbox Overrides */
+.ProseMirror ul[data-type="taskList"] {
+  list-style-type: none !important;
+  padding-left: 0 !important;
+}
+
+.ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.ProseMirror ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+  margin-right: 0.25rem;
+  user-select: none;
+}
+
+.ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+}
+
+/* =========================================================
+   CODE BLOCK (VS CODE DARK+ THEME)
+   ========================================================= */
+
+/* Code Block Container */
+.code-block-wrapper {
+  margin: 24px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #2d2d2d;
+  background: #1e1e1e !important;
+  color: #e2e8f0 !important;
+  font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+}
+
+.code-block-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #252526;
+  border-bottom: 1px solid #2d2d2d;
+  font-size: 12px;
+  color: #858585;
+}
+
+.code-block-topbar select {
+  background: #1e1e1e;
+  color: #cccccc;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.code-block-topbar button {
+  background: none;
+  border: none;
+  color: #858585;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.code-block-topbar button:hover {
+  background: #3c3c3c;
+  color: #cccccc;
+}
+
+.code-block-content code {
+  background: transparent !important;
+}
+
+/* Lowlight/Highlight.js VS Code Dark+ color tokens */
+.code-block-wrapper .hljs { color: #d4d4d4; background: #1e1e1e; }
+.code-block-wrapper .hljs-keyword { color: #569cd6; }
+.code-block-wrapper .hljs-built_in { color: #4ec9b0; }
+.code-block-wrapper .hljs-type { color: #4ec9b0; }
+.code-block-wrapper .hljs-literal { color: #569cd6; }
+.code-block-wrapper .hljs-number { color: #b5cea8; }
+.code-block-wrapper .hljs-string { color: #ce9178; }
+.code-block-wrapper .hljs-template-variable { color: #ce9178; }
+.code-block-wrapper .hljs-regexp { color: #d16969; }
+.code-block-wrapper .hljs-title { color: #dcdcaa; }
+.code-block-wrapper .hljs-function { color: #dcdcaa; }
+.code-block-wrapper .hljs-params { color: #9cdcfe; }
+.code-block-wrapper .hljs-comment { color: #6a9955; font-style: italic; }
+.code-block-wrapper .hljs-doctag { color: #608b4e; }
+.code-block-wrapper .hljs-meta { color: #569cd6; }
+.code-block-wrapper .hljs-attr { color: #9cdcfe; }
+.code-block-wrapper .hljs-variable { color: #9cdcfe; }
+.code-block-wrapper .hljs-selector-tag { color: #d7ba7d; }
+.code-block-wrapper .hljs-selector-id { color: #d7ba7d; }
+.code-block-wrapper .hljs-selector-class { color: #d7ba7d; }
+.code-block-wrapper .hljs-tag { color: #569cd6; }
+.code-block-wrapper .hljs-name { color: #569cd6; }
+.code-block-wrapper .hljs-attribute { color: #9cdcfe; }
+.code-block-wrapper .hljs-addition { color: #b5cea8; background: rgba(155, 185, 85, 0.1); }
+.code-block-wrapper .hljs-deletion { color: #ce9178; background: rgba(206, 145, 120, 0.1); }
+
+/* =========================================================
+   IMAGE RESIZE HANDLES
+   ========================================================= */
+
+.resize-handle-dot {
+  width: 12px !important;
+  height: 12px !important;
+  background-color: white !important;
+  border: 2px solid #3b82f6 !important;
+  border-radius: 50% !important;
+  box-shadow: 0 0 4px rgba(0,0,0,0.2) !important;
+  position: absolute !important;
+  z-index: 50 !important;
+}
+
+.resize-handle-dot.br {
+  bottom: -6px !important;
+  right: -6px !important;
+}
+.resize-handle-dot.bl {
+  bottom: -6px !important;
+  left: -6px !important;
+}
+.resize-handle-dot.tr {
+  top: -6px !important;
+  right: -6px !important;
+}
+.resize-handle-dot.tl {
+  top: -6px !important;
+  left: -6px !important;
+}
+
+.resize-handle-edge {
+  position: absolute !important;
+  z-index: 40 !important;
+}
+.resize-handle-edge.right, .resize-handle-edge.left {
+  width: 10px !important;
+}
+.resize-handle-edge.bottom {
+  height: 10px !important;
+}
+
+/* =========================================================
+   TABLE STYLES & COLUMN RESIZING
+   ========================================================= */
+
+.table-responsive-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  border-radius: 0.75rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Editor Table Base */
+.ProseMirror table.editor-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 1.5rem 0;
+  overflow: hidden;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+}
+
+.dark .ProseMirror table.editor-table {
+  border: 1.5px solid #334155;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* Table Alignment Presets */
+.ProseMirror table.editor-table.table-align-left {
+  margin-left: 0 !important;
+  margin-right: auto !important;
+}
+
+.ProseMirror table.editor-table.table-align-center {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.ProseMirror table.editor-table.table-align-right {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+
+/* Header Cells */
+.ProseMirror table.editor-table th {
+  background-color: #f1f5f9;
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  font-size: 13.5px;
+  color: #0f172a;
+  position: relative;
+  vertical-align: middle;
+}
+
+.dark .ProseMirror table.editor-table th {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+/* Body Cells */
+.ProseMirror table.editor-table td {
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  font-size: 13.5px;
+  vertical-align: top;
+  position: relative;
+  color: #334155;
+  min-width: 60px;
+}
+
+.dark .ProseMirror table.editor-table td {
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+/* Zebra Striped Option */
+.ProseMirror table.editor-table.striped-table tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+
+.dark .ProseMirror table.editor-table.striped-table tr:nth-child(even) td {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* No Borders Table Option — Clear guide lines in editor */
+.ProseMirror table.editor-table.no-borders,
+.ProseMirror table.editor-table.no-borders th,
+.ProseMirror table.editor-table.no-borders td {
+  border: 1px dashed #cbd5e1 !important;
+}
+
+.dark .ProseMirror table.editor-table.no-borders,
+.dark .ProseMirror table.editor-table.no-borders th,
+.dark .ProseMirror table.editor-table.no-borders td {
+  border: 1px dashed #475569 !important;
+}
+
+/* Row Hover */
+.ProseMirror table.editor-table tr:hover td {
+  background-color: rgba(139, 38, 53, 0.03);
+}
+
+.dark .ProseMirror table.editor-table tr:hover td {
+  background-color: rgba(37, 99, 235, 0.06);
+}
+
+/* Table Selected Cell */
+.ProseMirror .selectedCell {
+  background-color: rgba(139, 38, 53, 0.15) !important;
+  outline: 2px solid #8b2635 !important;
+  outline-offset: -2px;
+}
+
+.dark .ProseMirror .selectedCell {
+  background-color: rgba(37, 99, 235, 0.25) !important;
+  outline: 2px solid #2563EB !important;
+}
+
+/* TipTap Column Resize Handle Styling */
+.ProseMirror table.editor-table .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background-color: #8b2635;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.dark .ProseMirror table.editor-table .column-resize-handle {
+  background-color: #2563EB;
+}
+
+.ProseMirror table.editor-table th:hover .column-resize-handle,
+.ProseMirror table.editor-table td:hover .column-resize-handle,
+.ProseMirror table.editor-table .column-resize-handle:hover {
+  opacity: 0.7;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+.ProseMirror.resize-cursor .column-resize-handle {
+  opacity: 1 !important;
+  width: 6px;
+}
+
+
+/* =========================================================
+   BORDO RIBBON THEME
+   ========================================================= */
+
+/* Bordo Ribbon Gradient */
+.ribbon-brand-gradient {
+  background: linear-gradient(135deg, #4a1420 0%, #8b2635 100%);
+}
+
+/* Color picker swatch grid */
+.color-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 8px;
+}
+
+.color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.15s;
+}
+
+.color-swatch:hover {
+  transform: scale(1.15);
+  border-color: #8b2635;
+}
+
+.color-swatch.active {
+  border-color: #8b2635;
+  box-shadow: 0 0 0 2px rgba(139, 38, 53, 0.3);
+}
+
+/* =========================================================
+   SPACING & BLOCK MARGINS
+   ========================================================= */
+
+/* Enforce spacing between blocks */
+.ProseMirror > * + * {
+  margin-top: 0.75em;
+}
+
+.ProseMirror > h1 + *,
+.ProseMirror > h2 + *,
+.ProseMirror > h3 + *,
+.ProseMirror > h4 + *,
+.ProseMirror > h5 + *,
+.ProseMirror > h6 + * {
+  margin-top: 0.5em;
+}
+
+/* =========================================================
+   HEADING STYLES (H1 - H6) & COLLAPSIBLE HEADINGS (MS WORD STYLE)
+   ========================================================= */
+
+.ProseMirror h1,
+.ProseMirror h2,
+.ProseMirror h3,
+.ProseMirror h4,
+.ProseMirror h5,
+.ProseMirror h6 {
+  position: relative;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--foreground, #111827);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 1.6em;
+  margin-bottom: 0.5em;
+}
+
+.dark .ProseMirror h1,
+.dark .ProseMirror h2,
+.dark .ProseMirror h3,
+.dark .ProseMirror h4,
+.dark .ProseMirror h5,
+.dark .ProseMirror h6 {
+  color: var(--foreground, #f9fafb);
+}
+
+/* Heading Sizes & Typography Hierarchy */
+.ProseMirror h1 {
+  font-size: 1.85rem;
+  border-bottom: 2px solid rgba(139, 38, 53, 0.25);
+  padding-bottom: 0.3rem;
+  letter-spacing: -0.02em;
+}
+
+.ProseMirror h2 {
+  font-size: 1.45rem;
+  border-bottom: 1px solid rgba(156, 163, 175, 0.25);
+  padding-bottom: 0.25rem;
+}
+
+.ProseMirror h3 {
+  font-size: 1.25rem;
+}
+
+.ProseMirror h4 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #374151;
+}
+.dark .ProseMirror h4 {
+  color: #e5e7eb;
+}
+
+.ProseMirror h5 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b7280;
+}
+.dark .ProseMirror h5 {
+  color: #9ca3af;
+}
+
+.ProseMirror h6 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-style: italic;
+  color: #9ca3af;
+}
+
+/* Heading Collapse Toggle Button (Interactive Chevron Arrow) */
+.heading-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  color: #8b2635;
+  background-color: rgba(139, 38, 53, 0.08);
+  border: 1px solid rgba(139, 38, 53, 0.2);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-right: 0.25rem;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.heading-collapse-btn:hover {
+  background-color: #8b2635;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 2px 8px rgba(139, 38, 53, 0.25);
+}
+
+.heading-collapse-btn.is-collapsed {
+  background-color: rgba(139, 38, 53, 0.18);
+  border-color: rgba(139, 38, 53, 0.4);
+}
+
+.heading-collapse-arrow {
+  width: 0.9rem;
+  height: 0.9rem;
+  transition: transform 0.25s ease;
+}
+
+/* Collapsed Hidden Node State */
+.collapsible-node-hidden {
+  display: none !important;
+}
+
+/* Collapsed Heading Badge Indicator */
+.collapsible-heading-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-family: var(--font-sans, sans-serif);
+  color: #8b2635;
+  background-color: rgba(139, 38, 53, 0.1);
+  border: 1px dashed rgba(139, 38, 53, 0.3);
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  margin-left: 0.5rem;
+  user-select: none;
+  pointer-events: none;
+}
+.dark .collapsible-heading-badge {
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.ProseMirror figure[data-type="custom-image"] {
+  margin: 24px 0;
+}
+
+.ProseMirror blockquote {
+  border-left: 4px solid #8b2635;
+  padding-left: 16px;
+  margin: 16px 0;
+  color: #6b7280;
+  font-style: italic;
+}
+
+.dark .ProseMirror blockquote {
+  border-left-color: #dc2626;
+  color: #9ca3af;
+}
+
+.ProseMirror hr {
+  border: none;
+  border-top: 2px solid #e5e7eb;
+  margin: 24px 0;
+}
+
+.dark .ProseMirror hr {
+  border-top-color: #374151;
+}
+
+/* Links styling in dark mode */
+.ProseMirror a {
+  color: #dc2626;
+  text-decoration: underline;
+  text-decoration-color: rgba(220, 38, 38, 0.3);
+  transition: all 0.15s;
+}
+
+.ProseMirror a:hover {
+  text-decoration-color: #dc2626;
+}
+
+/* =========================================================
+   PRINT MEDIA STYLES FOR HIGH-FIDELITY PDF & PRINTING
+   ========================================================= */
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area, .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+  }
+  .a4-paper-page {
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .page-break-divider {
+    page-break-before: always;
+    break-before: page;
+    height: 0;
+    margin: 0;
+    border: none !important;
+  }
+
+  /* Table print support */
+  .ProseMirror table.editor-table {
+    page-break-inside: avoid;
+    border: 1px solid #000;
+  }
+  .ProseMirror table.editor-table th,
+  .ProseMirror table.editor-table td {
+    border: 1px solid #000;
+    color: #000;
+  }
+
+  /* Code block print support */
+  .code-block-wrapper {
+    page-break-inside: avoid;
+    border: 1px solid #ccc;
+    background: #f9f9f9 !important;
+  }
+  .code-block-topbar {
+    display: none; /* Hide topbar when printing */
+  }
+  .code-block-pre {
+    color: #000;
+  }
+  .code-block-wrapper .hljs { background: #f9f9f9; color: #000; }
+  /* Override basic syntax highlighting colors for print if needed, keeping them legible */
+}
+
+/* =========================================================
+   IMAGE CAPTION STYLES (RESİM ALT YAZILARI)
+   ========================================================= */
+figure.custom-image figcaption,
+.article-body figure figcaption,
+.article-body figcaption {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8125rem; /* 13px */
+  line-height: 1.45;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--muted-foreground, #64748b);
+  text-align: center;
+}
+
+.dark figure.custom-image figcaption,
+.dark .article-body figure figcaption,
+.dark .article-body figcaption {
+  color: #94a3b8;
+}
+

@@ -1,0 +1,2309 @@
+{
+  "kullanicilar": {
+    "files": [
+      "src/app/api/admin/applications/route.ts",
+      "src/app/api/admin/email/route.ts",
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/admin/stats/route.ts",
+      "src/app/api/admin/users/route.ts",
+      "src/app/api/article/route.ts",
+      "src/app/api/auth/link/route.ts",
+      "src/app/api/auth/me/route.ts",
+      "src/app/api/auth/register/route.ts",
+      "src/app/api/auth/register-check/route.ts",
+      "src/app/api/auth/resolve/route.ts",
+      "src/app/api/auth/send-code/route.ts",
+      "src/app/api/auth/send-reset-link/route.ts",
+      "src/app/api/auth/switch/route.ts",
+      "src/app/api/forum/entry/route.ts",
+      "src/app/api/projects/[id]/comment/route.ts",
+      "src/app/api/projects/[id]/handover/route.ts",
+      "src/app/api/projects/[id]/recruitment/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/projects/[id]/updates/[updateId]/comment/route.ts",
+      "src/app/api/projects/[id]/updates/[updateId]/feature/route.ts",
+      "src/app/api/search/users/route.ts",
+      "src/app/api/user/connections/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/onboarding/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/api/user/suggestions/route.ts",
+      "src/app/api/user/update/route.ts",
+      "src/app/api/users/kesfet/route.ts",
+      "src/app/api/users/search/route.ts",
+      "src/app/api/video/presign/route.ts",
+      "src/app/cv/[username]/page.tsx",
+      "src/app/kesfet/page.tsx",
+      "src/app/sitemap.ts",
+      "src/app/yazarlar/page.tsx",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "'pending",
+      "'yazar",
+      "allow_mentions",
+      "ana_user_id",
+      "author_id",
+      "avatar_url",
+      "avatar_url)",
+      "bagli_user_id",
+      "base_email",
+      "bio",
+      "commenter",
+      "content",
+      "contributors",
+      "created_at",
+      "display_name",
+      "email",
+      "expires_at",
+      "fakulte",
+      "head",
+      "id",
+      "onboarded",
+      "project_id",
+      "role",
+      "school_email",
+      "status",
+      "takipci_id",
+      "updated_at",
+      "username",
+      "yazar_id",
+      "{ count"
+    ],
+    "selects": [
+      "role",
+      "*",
+      "id, username, display_name, email, avatar_url",
+      "email",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('kullanicilar",
+      "*', { count: 'exact', head: true }).eq('role', 'yazar",
+      "*', { count: 'exact', head: true }).eq('status', 'pending",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('projeler",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('gonderiler",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('sikayetler",
+      "id, username, display_name, email, role, avatar_url, created_at, bio",
+      "author_id",
+      "id, email, username",
+      "id",
+      "id, base_email, email",
+      "email, base_email",
+      "id, username, display_name, avatar_url, role",
+      "bagli_user_id",
+      "id, username",
+      "id, expires_at",
+      "id, username, display_name, avatar_url",
+      "author_id, contributors",
+      "username",
+      "author_id, project_id, content, created_at, commenter:kullanicilar(username, display_name, avatar_url)",
+      "fakulte",
+      "yazar_id",
+      "id, username, display_name, avatar_url, role, fakulte",
+      "role, school_email",
+      "display_name, username, bio, avatar_url",
+      "username, updated_at"
+    ],
+    "inserts": [
+      "id",
+      "display_name",
+      "avatar_url",
+      "base_email",
+      "role",
+      "email",
+      "username",
+      "school_email"
+    ],
+    "updates": [
+      "role",
+      "display_name",
+      "bio",
+      "fakulte",
+      "onboarded"
+    ],
+    "eqs": [
+      "id",
+      "role",
+      "status",
+      "username",
+      "base_email",
+      "email",
+      "ana_user_id",
+      "project_id",
+      "allow_mentions",
+      "takipci_id",
+      "fakulte",
+      "onboarded"
+    ],
+    "orders": [
+      "created_at",
+      "updated_at"
+    ]
+  },
+  "yazar_basvurulari": {
+    "files": [
+      "src/app/api/admin/applications/route.ts",
+      "src/app/api/admin/stats/route.ts",
+      "src/app/api/author/apply/reset/route.ts",
+      "src/app/api/author/apply/route.ts"
+    ],
+    "columns": [
+      "'pending",
+      "created_at",
+      "head",
+      "id",
+      "review_notes",
+      "reviewer_id",
+      "status",
+      "updated_at",
+      "user_id",
+      "{ count"
+    ],
+    "selects": [
+      "*",
+      "user_id, status",
+      "*', { count: 'exact', head: true }).eq('status', 'pending",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('projeler",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('gonderiler",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('sikayetler",
+      "status"
+    ],
+    "inserts": [],
+    "updates": [
+      "reviewer_id",
+      "review_notes",
+      "updated_at"
+    ],
+    "eqs": [
+      "id",
+      "status",
+      "user_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "sikayetler": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/admin/stats/route.ts",
+      "src/app/api/user/report/route.ts"
+    ],
+    "columns": [
+      "'pending",
+      "avatar_url)",
+      "content_id",
+      "content_type",
+      "created_at",
+      "description",
+      "display_name",
+      "head",
+      "id",
+      "reporter",
+      "reporter_id",
+      "status",
+      "updated_at",
+      "{ count"
+    ],
+    "selects": [
+      "*,\n        reporter:kullanicilar!sikayetler_reporter_id_fkey(username, display_name, avatar_url)",
+      "*",
+      "*', { count: 'exact', head: true }).eq('status', 'pending"
+    ],
+    "inserts": [
+      "reporter_id",
+      "content_type",
+      "content_id",
+      "description",
+      "status"
+    ],
+    "updates": [
+      "status",
+      "updated_at"
+    ],
+    "eqs": [
+      "status",
+      "id",
+      "content_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "makaleler": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/admin/stats/route.ts",
+      "src/app/api/ai-summary/route.ts",
+      "src/app/api/article/route.ts",
+      "src/app/api/articles/[id]/like/route.ts",
+      "src/app/api/collection/detail/route.ts",
+      "src/app/api/init-home/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/onboarding/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/api/user/suggestions/route.ts",
+      "src/app/api/users/kesfet/route.ts",
+      "src/app/kesfet/page.tsx",
+      "src/app/koleksiyon/[id]/page.tsx",
+      "src/app/makale/page.tsx",
+      "src/app/makale/[slug]/page.tsx",
+      "src/app/sitemap.ts",
+      "src/app/yazarlar/page.tsx",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "'pending",
+      "'published",
+      "author",
+      "author_id",
+      "avatar_url",
+      "avatar_url)",
+      "content",
+      "cover_image",
+      "created_at",
+      "creator",
+      "display_name",
+      "display_name)",
+      "entry_count",
+      "excerpt",
+      "fakulte",
+      "fakulte)",
+      "fakulte_gizli)",
+      "head",
+      "id",
+      "id'",
+      "k.id)",
+      "konular",
+      "kullanici_id",
+      "likes_count",
+      "makale_id",
+      "makale_konulari",
+      "name",
+      "saver",
+      "slug",
+      "status",
+      "supabaseAdmin",
+      "takipci_id'",
+      "title",
+      "updated_at",
+      "user.id)",
+      "username",
+      "username)",
+      "views_count",
+      "yazar_id",
+      "{ count"
+    ],
+    "selects": [
+      "title, content, author_id, kullanicilar(username, display_name)",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('projeler",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('gonderiler",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('sikayetler",
+      "*', { count: 'exact', head: true }).eq('status', 'pending",
+      "title, excerpt",
+      "*,\n        author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url, fakulte, fakulte_gizli),\n        makale_konulari!left(konu_id)",
+      "author_id",
+      "id",
+      "kullanici_id",
+      "id, title, slug, excerpt, cover_image, views_count, created_at,\n                author:kullanicilar!makaleler_author_id_fkey(display_name, username)",
+      "*,\n          author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url, fakulte),\n          makale_konulari!left(konu_id)",
+      "*",
+      "*,\n          entry_count:forum_entryleri(count),\n          creator:kullanicilar!forum_basliklari_created_by_fkey(username, display_name)",
+      "id, title, slug",
+      "kullanici_id, makale_id, created_at, saver:kullanicilar(username, display_name, avatar_url)",
+      "*', { count: 'exact', head: true })\n            .eq('author_id', user.id)\n            .eq('status', 'published",
+      "author_id, views_count, title, slug, created_at",
+      "yazar_id",
+      "views_count, title, slug, created_at",
+      "takipci_id', { count: 'exact' })\r\n          .eq('yazar_id', k.id),\r\n        supabaseAdmin\r\n          .from('yazar_begeni",
+      "*,\r\n      author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url)",
+      "*,\r\n      author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url)",
+      "id, title, slug, excerpt, cover_image, views_count, created_at,\r\n            author:kullanicilar!makaleler_author_id_fkey(display_name, username)",
+      "*,\r\n        author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url),\r\n        konular:makale_konulari(konular(*))",
+      "title, excerpt, cover_image, created_at, updated_at, slug,\r\n      author:kullanicilar!makaleler_author_id_fkey(display_name, username, avatar_url)",
+      "*,\r\n      author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url),\r\n      konular:makale_konulari(konular(*))",
+      "slug, updated_at",
+      "id', { count: 'exact' })\r\n        .eq('author_id', k.id),\r\n\r\n      supabaseAdmin\r\n        .from('forum_entryleri",
+      "*,\r\n            author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url),\r\n            konular:makale_konulari(konular(*))",
+      "*, author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url)"
+    ],
+    "inserts": [
+      "slug",
+      "excerpt",
+      "cover_image",
+      "author_id",
+      "title",
+      "content",
+      "status"
+    ],
+    "updates": [
+      "excerpt",
+      "cover_image",
+      "updated_at",
+      "likes_count",
+      "views_count"
+    ],
+    "eqs": [
+      "id",
+      "status",
+      "author_id",
+      "makale_id",
+      "kullanici_id",
+      "yazar_id",
+      "slug"
+    ],
+    "orders": [
+      "views_count",
+      "created_at",
+      "name",
+      "updated_at"
+    ]
+  },
+  "projeler": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/admin/stats/route.ts",
+      "src/app/api/init-home/route.ts",
+      "src/app/api/projects/route.ts",
+      "src/app/api/projects/[id]/handover/route.ts",
+      "src/app/api/projects/[id]/recruitment/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/projects/[id]/updates/route.ts",
+      "src/app/api/projects/[id]/updates/[updateId]/feature/route.ts",
+      "src/app/api/search/tags/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/kesfet/page.tsx",
+      "src/app/projeler/[id]/page.tsx",
+      "src/app/sitemap.ts",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "'pending",
+      "author",
+      "author_id",
+      "avatar_url",
+      "avatar_url)",
+      "comment_count",
+      "contributors",
+      "created_at",
+      "description",
+      "display_name",
+      "display_name)",
+      "fakulte",
+      "head",
+      "id",
+      "image_urls",
+      "konu_id",
+      "kullanici_id",
+      "liker",
+      "likes_count",
+      "project_id",
+      "responded_at",
+      "role",
+      "role)",
+      "status",
+      "tags",
+      "title",
+      "updated_at",
+      "username",
+      "views_count",
+      "{ count"
+    ],
+    "selects": [
+      "title, description, author_id, kullanicilar(username, display_name)",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('gonderiler",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('sikayetler",
+      "*', { count: 'exact', head: true }).eq('status', 'pending",
+      "*,\n          author:kullanicilar!projeler_author_id_fkey(username, display_name, avatar_url),\n          comment_count:proje_yorumlar(count),\n          likes_count:proje_begeniler(count)",
+      "*, author:kullanicilar(username, display_name, avatar_url)",
+      "*",
+      "*,\n          author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url),\n          comment_count:gonderi_yorumlar(count),\n          likes_count:gonderi_begeniler(count)",
+      "*,\n        author:kullanicilar!projeler_author_id_fkey(username, display_name, avatar_url),\n        comment_count:proje_yorumlar(count),\n        likes_count:proje_begeniler(count)",
+      "author_id, title",
+      "role",
+      "author_id, contributors",
+      "id, title, author_id, contributors",
+      "*,\n        author:kullanicilar!projeler_author_id_fkey(username, display_name, avatar_url, role)",
+      "*,\n        author:kullanicilar!proje_guncellemeler_author_id_fkey(username, display_name, avatar_url)",
+      "author_id",
+      "tags",
+      "konu_id",
+      "id, title",
+      "kullanici_id, project_id, created_at, liker:kullanicilar(username, display_name, avatar_url)",
+      "id, title, created_at, author:kullanicilar!projeler_author_id_fkey(username, display_name, avatar_url)",
+      "*,\r\n      author:kullanicilar!projeler_author_id_fkey(username, display_name, avatar_url)",
+      "*,\r\n      author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url)",
+      "id, title, description, image_urls,\r\n      author:kullanicilar!projeler_author_id_fkey(display_name, username, avatar_url)",
+      "id",
+      "id, updated_at",
+      "*, author:kullanicilar!projeler_author_id_fkey(username, display_name, avatar_url)"
+    ],
+    "inserts": [],
+    "updates": [
+      "status",
+      "responded_at",
+      "author_id",
+      "contributors",
+      "views_count"
+    ],
+    "eqs": [
+      "id",
+      "status",
+      "fakulte",
+      "project_id",
+      "author_id"
+    ],
+    "orders": [
+      "created_at",
+      "views_count",
+      "updated_at"
+    ]
+  },
+  "gonderiler": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/admin/stats/route.ts",
+      "src/app/api/clubs/[slug]/events/route.ts",
+      "src/app/api/clubs/[slug]/recruitments/route.ts",
+      "src/app/api/init-home/route.ts",
+      "src/app/api/projects/like/route.ts",
+      "src/app/api/projects/route.ts",
+      "src/app/api/projects/[id]/comment/route.ts",
+      "src/app/api/projects/[id]/like/route.ts",
+      "src/app/api/projects/[id]/recruitment/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/posts/route.ts",
+      "src/app/gonderi/[id]/page.tsx",
+      "src/app/kesfet/page.tsx",
+      "src/app/sitemap.ts",
+      "src/app/yazarlar/page.tsx",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "'pending",
+      "aspect_ratio",
+      "author",
+      "author_id",
+      "avatar_url",
+      "avatar_url)",
+      "comment_count",
+      "contributors",
+      "created_at",
+      "description",
+      "display_name",
+      "display_name)",
+      "fakulte",
+      "fakulte)",
+      "head",
+      "id",
+      "id'",
+      "image_urls",
+      "k.id)",
+      "kullanici_id",
+      "liker",
+      "likes_count",
+      "makale_konulari",
+      "mentions",
+      "name",
+      "post_id",
+      "role)",
+      "status",
+      "supabaseAdmin",
+      "tags",
+      "takipci_id'",
+      "updated_at",
+      "user_id",
+      "username",
+      "yazar_id",
+      "{ count"
+    ],
+    "selects": [
+      "description, author_id, kullanicilar(username, display_name)",
+      "*', { count: 'exact', head: true }),\n      supabaseAdmin.from('sikayetler",
+      "*', { count: 'exact', head: true }).eq('status', 'pending",
+      "*,\n          author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url),\n          comment_count:gonderi_yorumlar(count),\n          likes_count:gonderi_begeniler(count)",
+      "*, author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url)",
+      "*, author:kullanicilar(username, display_name, avatar_url)",
+      "*",
+      "*,\n          author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url, fakulte),\n          makale_konulari!left(konu_id)",
+      "id",
+      "kullanici_id",
+      "*,\n          author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url)",
+      "*,\n          author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url, role)",
+      "author_id",
+      "kullanici_id, post_id, created_at, liker:kullanicilar(username, display_name, avatar_url)",
+      "id, created_at, author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url)",
+      "id, description, created_at, author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url)",
+      "*,\n      author:kullanicilar!gonderiler_author_id_fkey(id, username, display_name, avatar_url, role)",
+      "*, author:kullanicilar(id, username, display_name, avatar_url, role)",
+      "*,\r\n      author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url)",
+      "id, created_at, updated_at",
+      "id', { count: 'exact' })\r\n        .eq('author_id', k.id),\r\n\r\n      supabaseAdmin\r\n        .from('forum_entryleri",
+      "id', { count: 'exact' })\r\n        .eq('author_id', k.id),\r\n\r\n      supabaseAdmin\r\n        .from('yazar_takip",
+      "takipci_id', { count: 'exact' })\r\n        .eq('yazar_id', k.id),\r\n\r\n      supabaseAdmin\r\n        .from('yazar_begeni",
+      "*,\r\n      author:kullanicilar!gonderiler_author_id_fkey(id, username, display_name, avatar_url, role)"
+    ],
+    "inserts": [
+      "author_id",
+      "description",
+      "fakulte",
+      "image_urls",
+      "tags",
+      "mentions",
+      "contributors",
+      "aspect_ratio"
+    ],
+    "updates": [
+      "description"
+    ],
+    "eqs": [
+      "id",
+      "status",
+      "author_id",
+      "fakulte",
+      "kullanici_id",
+      "yazar_id",
+      "user_id",
+      "name"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "forum_entryleri": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/forum/create/route.ts",
+      "src/app/api/forum/entry/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/forum/[topic-slug]/page.tsx",
+      "src/app/yazarlar/page.tsx"
+    ],
+    "columns": [
+      "author",
+      "author_id",
+      "avatar_url",
+      "avatar_url)",
+      "content",
+      "created_at",
+      "display_name",
+      "display_name)",
+      "id",
+      "id'",
+      "is_anonymous",
+      "k.id)",
+      "role)",
+      "slug)",
+      "supabaseAdmin",
+      "takipci_id'",
+      "topic",
+      "topic_id",
+      "updated_at",
+      "user_id",
+      "username",
+      "yazar_id",
+      "{ count"
+    ],
+    "selects": [
+      "content, author_id, topic_id, kullanicilar(username, display_name), forum_basliklari(title)",
+      "author_id",
+      "author_id, topic_id, content, created_at, author:kullanicilar(username, display_name, avatar_url)",
+      "*,\n          topic:forum_basliklari(title, slug)",
+      "*",
+      "*, author:kullanicilar(id, username, display_name, avatar_url, role)",
+      "id', { count: 'exact' })\r\n        .eq('author_id', k.id),\r\n\r\n      supabaseAdmin\r\n        .from('yazar_takip",
+      "takipci_id', { count: 'exact' })\r\n        .eq('yazar_id', k.id),\r\n\r\n      supabaseAdmin\r\n        .from('yazar_begeni"
+    ],
+    "inserts": [
+      "topic_id",
+      "content",
+      "author_id",
+      "is_anonymous"
+    ],
+    "updates": [
+      "content",
+      "is_anonymous",
+      "updated_at"
+    ],
+    "eqs": [
+      "id",
+      "author_id",
+      "user_id",
+      "topic_id",
+      "yazar_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "gonderi_yorumlar": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/projects/route.ts",
+      "src/app/api/projects/[id]/comment/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/saved/route.ts"
+    ],
+    "columns": [
+      "author_id",
+      "avatar_url)",
+      "commenter",
+      "const { count",
+      "const { data",
+      "content",
+      "created_at",
+      "display_name",
+      "display_name)",
+      "display_name))",
+      "gonderi_id",
+      "head",
+      "id",
+      "kullanicilar",
+      "let likedByMe = false;",
+      "post.id);",
+      "post_id",
+      "proje_id",
+      "status",
+      "updated_at",
+      "{ count"
+    ],
+    "selects": [
+      "content, author_id, kullanicilar(username, display_name)",
+      "*', { count: 'exact', head: true })\n            .eq('post_id', post.id);\n\n          const { count: likeCount } = await supabaseAdmin\n            .from('gonderi_begeniler",
+      "*', { count: 'exact', head: true })\n            .eq('post_id', post.id);\n\n          let likedByMe = false;\n          if (currentUserId) {\n            const { data: likeRecord } = await supabaseAdmin\n              .from('gonderi_begeniler",
+      "author_id",
+      "author_id, post_id, content, created_at, commenter:kullanicilar(username, display_name, avatar_url)",
+      "id,\n          content,\n          created_at,\n          post_id,\n          gonderiler(description, author_id, kullanicilar!gonderiler_author_id_fkey(username, display_name))"
+    ],
+    "inserts": [],
+    "updates": [
+      "status",
+      "updated_at"
+    ],
+    "eqs": [
+      "id",
+      "post_id",
+      "gonderi_id",
+      "proje_id",
+      "author_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "proje_yorumlar": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/projects/[id]/comment/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/saved/route.ts"
+    ],
+    "columns": [
+      "author_id",
+      "avatar_url)",
+      "commenter",
+      "content",
+      "created_at",
+      "display_name",
+      "display_name)",
+      "display_name))",
+      "id",
+      "kullanicilar",
+      "project_id",
+      "status",
+      "updated_at"
+    ],
+    "selects": [
+      "content, author_id, kullanicilar(username, display_name)",
+      "author_id",
+      "author_id, project_id, content, created_at, commenter:kullanicilar(username, display_name, avatar_url)",
+      "id,\n          content,\n          created_at,\n          project_id,\n          projeler(title, author_id, kullanicilar!projeler_author_id_fkey(username, display_name))"
+    ],
+    "inserts": [],
+    "updates": [
+      "status",
+      "updated_at"
+    ],
+    "eqs": [
+      "id",
+      "author_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "proje_guncelleme_yorumlar": {
+    "files": [
+      "src/app/api/admin/reports/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/projects/[id]/updates/[updateId]/comment/route.ts",
+      "src/app/api/user/saved/route.ts"
+    ],
+    "columns": [
+      "author",
+      "author_id",
+      "avatar_url)",
+      "content",
+      "content_id",
+      "created_at",
+      "display_name",
+      "display_name)",
+      "display_name)))",
+      "id",
+      "kullanicilar",
+      "project_id",
+      "status",
+      "update_id",
+      "updated_at"
+    ],
+    "selects": [
+      "content, author_id, kullanicilar(username, display_name)",
+      "*,\n            author:kullanicilar!proje_guncelleme_yorumlar_author_id_fkey(username, display_name, avatar_url)",
+      "*,\n        author:kullanicilar!proje_guncelleme_yorumlar_author_id_fkey(username, display_name, avatar_url)",
+      "author_id",
+      "*,\n        author:kullanicilar(username, display_name, avatar_url)",
+      "id,\n          content,\n          created_at,\n          update_id,\n          proje_guncellemeler(title, project_id, projeler(title, author_id, kullanicilar!projeler_author_id_fkey(username, display_name)))"
+    ],
+    "inserts": [
+      "update_id",
+      "author_id",
+      "content"
+    ],
+    "updates": [
+      "status",
+      "updated_at",
+      "content"
+    ],
+    "eqs": [
+      "id",
+      "content_id",
+      "status",
+      "update_id",
+      "author_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "etiketler": {
+    "files": [
+      "src/app/api/article/route.ts",
+      "src/app/api/search/tags/route.ts",
+      "src/app/api/topics/route.ts",
+      "src/app/api/user/posts/route.ts",
+      "src/app/api/user/topics/route.ts",
+      "src/app/makale/page.tsx"
+    ],
+    "columns": [
+      "id",
+      "name",
+      "slug",
+      "tags"
+    ],
+    "selects": [
+      "id",
+      "id, name",
+      "tags",
+      "id, name, slug",
+      "*"
+    ],
+    "inserts": [
+      "name",
+      "slug"
+    ],
+    "updates": [],
+    "eqs": [
+      "name"
+    ],
+    "orders": [
+      "name"
+    ]
+  },
+  "kaydedilen_makaleler": {
+    "files": [
+      "src/app/api/article/save/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "author",
+      "avatar_url)",
+      "avatar_url))",
+      "cover_image",
+      "created_at",
+      "created_at)",
+      "creator",
+      "display_name",
+      "display_name))",
+      "excerpt",
+      "forum_id",
+      "kullanici_id",
+      "makale",
+      "makale_id",
+      "saver",
+      "slug",
+      "title",
+      "views_count"
+    ],
+    "selects": [
+      "kullanici_id",
+      "kullanici_id, makale_id, created_at, saver:kullanicilar(username, display_name, avatar_url)",
+      "created_at,\n          makale:makaleler(id, title, slug, excerpt, cover_image, views_count, created_at)",
+      "makale_id, makaleler(*, author:kullanicilar!makaleler_author_id_fkey(username, display_name, avatar_url))",
+      "forum_id, forum_basliklari(*, creator:kullanicilar(username, display_name))"
+    ],
+    "inserts": [
+      "kullanici_id",
+      "makale_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "kullanici_id",
+      "makale_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "makale_begenileri": {
+    "files": [
+      "src/app/api/articles/[id]/like/route.ts",
+      "src/app/api/init-home/route.ts"
+    ],
+    "columns": [
+      "articleId);",
+      "await supabaseAdmin",
+      "head",
+      "id",
+      "kullanici_id",
+      "likes_count",
+      "makale_id",
+      "{ count"
+    ],
+    "selects": [
+      "kullanici_id",
+      "*', { count: 'exact', head: true })\n      .eq('makale_id', articleId);\n\n    // makaleler tablosundaki likes_count değerini güncelle\n    await supabaseAdmin\n      .from('makaleler",
+      "makale_id"
+    ],
+    "inserts": [
+      "makale_id",
+      "kullanici_id"
+    ],
+    "updates": [
+      "likes_count"
+    ],
+    "eqs": [
+      "makale_id",
+      "kullanici_id",
+      "id"
+    ],
+    "orders": []
+  },
+  "hesap_baglantilari": {
+    "files": [
+      "src/app/api/auth/link/route.ts",
+      "src/app/api/auth/switch/route.ts"
+    ],
+    "columns": [
+      "ana_user_id",
+      "bagli_user_id",
+      "id"
+    ],
+    "selects": [
+      "id",
+      "bagli_user_id",
+      "ana_user_id"
+    ],
+    "inserts": [
+      "ana_user_id",
+      "bagli_user_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "ana_user_id",
+      "bagli_user_id"
+    ],
+    "orders": []
+  },
+  "yazar_konulari": {
+    "files": [
+      "src/app/api/auth/me/route.ts",
+      "src/app/api/user/onboarding/route.ts",
+      "src/app/api/user/topics/route.ts",
+      "src/app/api/user/update/route.ts",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "konu_id",
+      "name",
+      "slug)",
+      "yazar_id"
+    ],
+    "selects": [
+      "konu_id",
+      "konular(id, name, slug)"
+    ],
+    "inserts": [
+      "yazar_id",
+      "konu_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "yazar_id",
+      "konu_id"
+    ],
+    "orders": []
+  },
+  "dogrulama_kodlari": {
+    "files": [
+      "src/app/api/auth/register/route.ts",
+      "src/app/api/auth/reset-password-token/route.ts",
+      "src/app/api/auth/send-code/route.ts",
+      "src/app/api/auth/send-reset-link/route.ts",
+      "src/app/api/auth/verify-code/route.ts"
+    ],
+    "columns": [
+      "code",
+      "created_at",
+      "email",
+      "expires_at",
+      "id",
+      "is_verified",
+      "type"
+    ],
+    "selects": [
+      "id, expires_at",
+      "email, expires_at",
+      "*",
+      "created_at"
+    ],
+    "inserts": [
+      "email",
+      "code",
+      "type",
+      "expires_at",
+      "is_verified"
+    ],
+    "updates": [
+      "is_verified"
+    ],
+    "eqs": [
+      "email",
+      "type",
+      "is_verified",
+      "code",
+      "id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "yazar_takip": {
+    "files": [
+      "src/app/api/author/follow/route.ts",
+      "src/app/api/user/connections/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/suggestions/route.ts",
+      "src/app/api/users/kesfet/route.ts",
+      "src/app/kesfet/page.tsx",
+      "src/app/yazarlar/page.tsx",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "'published",
+      "author_id",
+      "avatar_url",
+      "avatar_url)",
+      "bio",
+      "created_at",
+      "display_name",
+      "follower",
+      "head",
+      "k.id)",
+      "kullanici.id)",
+      "kullanicilar",
+      "role)",
+      "status",
+      "supabaseAdmin",
+      "takipci_id",
+      "takipci_id'",
+      "user.id)",
+      "username",
+      "yazar_id",
+      "{ count"
+    ],
+    "selects": [
+      "takipci_id",
+      "kullanicilar!yazar_takip_takipci_id_fkey(id, username, display_name, avatar_url, bio, role)",
+      "kullanicilar!yazar_takip_yazar_id_fkey(id, username, display_name, avatar_url, bio, role)",
+      "yazar_id",
+      "takipci_id, created_at, follower:kullanicilar!yazar_takip_takipci_id_fkey(username, display_name, avatar_url)",
+      "*', { count: 'exact', head: true })\n            .eq('yazar_id', user.id),\n          supabaseAdmin\n            .from('makaleler",
+      "*', { count: 'exact', head: true })\n            .eq('author_id', user.id)\n            .eq('status', 'published",
+      "takipci_id', { count: 'exact' })\r\n          .eq('yazar_id', k.id),\r\n        supabaseAdmin\r\n          .from('yazar_begeni",
+      "takipci_id', { count: 'exact' })\r\n        .eq('yazar_id', k.id),\r\n\r\n      supabaseAdmin\r\n        .from('yazar_begeni",
+      "takipci_id', { count: 'exact' })\r\n      .eq('yazar_id', kullanici.id),\r\n\r\n    supabaseAdmin\r\n      .from('yazar_begeni"
+    ],
+    "inserts": [
+      "takipci_id",
+      "yazar_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "takipci_id",
+      "yazar_id",
+      "author_id",
+      "status"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "yazar_begeni": {
+    "files": [
+      "src/app/api/author/like/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/users/kesfet/route.ts",
+      "src/app/kesfet/page.tsx",
+      "src/app/yazarlar/page.tsx",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "avatar_url)",
+      "created_at",
+      "display_name",
+      "kullanici_id",
+      "liker",
+      "yazar_id"
+    ],
+    "selects": [
+      "kullanici_id",
+      "kullanici_id, created_at, liker:kullanicilar!yazar_begeni_kullanici_id_fkey(username, display_name, avatar_url)",
+      "yazar_id"
+    ],
+    "inserts": [
+      "kullanici_id",
+      "yazar_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "kullanici_id",
+      "yazar_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "clubs": {
+    "files": [
+      "src/app/api/clubs/route.ts",
+      "src/app/api/clubs/[slug]/events/route.ts",
+      "src/app/api/clubs/[slug]/handover/route.ts",
+      "src/app/api/clubs/[slug]/members/route.ts",
+      "src/app/api/clubs/[slug]/projects/route.ts",
+      "src/app/api/clubs/[slug]/recruitments/route.ts",
+      "src/app/api/clubs/[slug]/reports/route.ts",
+      "src/app/api/clubs/[slug]/route.ts",
+      "src/app/api/clubs/[slug]/teams/route.ts",
+      "src/app/api/init-home/route.ts",
+      "src/app/kesfet/page.tsx",
+      "src/app/sitemap.ts"
+    ],
+    "columns": [
+      "'approved",
+      "avatar_url)",
+      "club.id)",
+      "club_id",
+      "created_at",
+      "description",
+      "display_name",
+      "display_name)",
+      "event_date",
+      "founder",
+      "founder_id",
+      "head",
+      "id",
+      "leader",
+      "logo_url",
+      "name",
+      "president",
+      "president_appointed_at",
+      "president_id",
+      "role",
+      "slug",
+      "status",
+      "updated_at",
+      "user_id",
+      "username",
+      "vision",
+      "{ count"
+    ],
+    "selects": [
+      "id, name, slug, description, logo_url, vision, created_at, founder:founder_id(username, display_name, avatar_url), president:president_id(username, display_name, avatar_url)",
+      "*",
+      "id",
+      "id, name, president_id",
+      "id, president_id",
+      "*, president:president_id(username, display_name)",
+      "id, president_id, president_appointed_at",
+      "role, status",
+      "id, status",
+      "*, leader:leader_id(username, display_name, avatar_url)",
+      "*, founder:founder_id(username, display_name, avatar_url), president:president_id(username, display_name, avatar_url)",
+      "*, leader:leader_id(id, username, display_name, avatar_url)",
+      "id, name, slug, logo_url, created_at, founder:founder_id(username, display_name, avatar_url), president:president_id(username, display_name, avatar_url)",
+      "club_id",
+      "*', { count: 'exact', head: true })\r\n        .eq('club_id', club.id)\r\n        .eq('status', 'approved",
+      "slug, updated_at"
+    ],
+    "inserts": [
+      "name",
+      "description",
+      "logo_url",
+      "vision",
+      "founder_id",
+      "president_id",
+      "president_appointed_at"
+    ],
+    "updates": [
+      "president_id",
+      "president_appointed_at",
+      "updated_at",
+      "role"
+    ],
+    "eqs": [
+      "slug",
+      "club_id",
+      "id",
+      "user_id",
+      "role",
+      "status"
+    ],
+    "orders": [
+      "name",
+      "event_date",
+      "created_at",
+      "updated_at"
+    ]
+  },
+  "club_members": {
+    "files": [
+      "src/app/api/clubs/route.ts",
+      "src/app/api/clubs/[slug]/handover/route.ts",
+      "src/app/api/clubs/[slug]/members/route.ts",
+      "src/app/api/clubs/[slug]/projects/route.ts",
+      "src/app/api/clubs/[slug]/recruitments/route.ts",
+      "src/app/api/clubs/[slug]/reports/route.ts",
+      "src/app/api/clubs/[slug]/route.ts",
+      "src/app/api/clubs/[slug]/teams/route.ts",
+      "src/app/api/init-home/route.ts",
+      "src/app/api/user/clubs/route.ts",
+      "src/app/kesfet/page.tsx"
+    ],
+    "columns": [
+      "\"approved",
+      "'approved",
+      "avatar_url",
+      "club",
+      "club.id)",
+      "club_id",
+      "created_at",
+      "description",
+      "display_name",
+      "fakulte)",
+      "head",
+      "id",
+      "leader_id",
+      "logo_url",
+      "logo_url)",
+      "name",
+      "president_appointed_at",
+      "president_id",
+      "role",
+      "slug",
+      "status",
+      "team_id",
+      "team_name",
+      "updated_at",
+      "user",
+      "user_id",
+      "{ count"
+    ],
+    "selects": [
+      "club_id",
+      "id",
+      "role, status",
+      "*, user:user_id(username, display_name, avatar_url, fakulte)",
+      "id, status",
+      "*",
+      "*', { count: 'exact', head: true })\n      .eq('club_id', club.id)\n      .eq('status', 'approved",
+      "*\", { count: \"exact\", head: true }).eq(\"club_id\", club.id).eq(\"team_id\", team.id).eq(\"status\", \"approved",
+      "id, role, status",
+      "*, club:club_id(name, slug, logo_url)",
+      "*', { count: 'exact', head: true })\r\n        .eq('club_id', club.id)\r\n        .eq('status', 'approved"
+    ],
+    "inserts": [
+      "club_id",
+      "user_id",
+      "role",
+      "status",
+      "team_name",
+      "name",
+      "description",
+      "logo_url",
+      "leader_id"
+    ],
+    "updates": [
+      "role",
+      "team_name",
+      "president_id",
+      "president_appointed_at",
+      "updated_at",
+      "team_id"
+    ],
+    "eqs": [
+      "status",
+      "club_id",
+      "user_id",
+      "id",
+      "role",
+      "team_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "club_events": {
+    "files": [
+      "src/app/api/clubs/[slug]/events/route.ts",
+      "src/app/api/user/notifications/route.ts"
+    ],
+    "columns": [
+      "author_id",
+      "club",
+      "club_id",
+      "created_at",
+      "description",
+      "event_date",
+      "fakulte",
+      "id",
+      "location",
+      "logo_url)",
+      "name",
+      "slug",
+      "title"
+    ],
+    "selects": [
+      "*",
+      "id, title, description, location, event_date, created_at, club:clubs(id, name, slug, logo_url)"
+    ],
+    "inserts": [
+      "club_id",
+      "title",
+      "description",
+      "location",
+      "event_date"
+    ],
+    "updates": [],
+    "eqs": [
+      "club_id",
+      "id",
+      "author_id",
+      "fakulte"
+    ],
+    "orders": [
+      "event_date",
+      "created_at"
+    ]
+  },
+  "club_event_rsvps": {
+    "files": [
+      "src/app/api/clubs/[slug]/events/route.ts"
+    ],
+    "columns": [
+      "event_id",
+      "status",
+      "user_id"
+    ],
+    "selects": [
+      "user_id",
+      "status",
+      "*"
+    ],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "event_id",
+      "status",
+      "user_id"
+    ],
+    "orders": []
+  },
+  "club_handovers": {
+    "files": [
+      "src/app/api/clubs/[slug]/handover/route.ts"
+    ],
+    "columns": [
+      "avatar_url)",
+      "candidate",
+      "candidate_id",
+      "club_id",
+      "display_name",
+      "expires_at",
+      "handover_id",
+      "id",
+      "role",
+      "status",
+      "user_id"
+    ],
+    "selects": [
+      "*, candidate:candidate_id(username, display_name, avatar_url)",
+      "user_id",
+      "id, expires_at",
+      "*"
+    ],
+    "inserts": [
+      "club_id",
+      "candidate_id",
+      "status",
+      "expires_at"
+    ],
+    "updates": [
+      "status",
+      "role"
+    ],
+    "eqs": [
+      "club_id",
+      "status",
+      "id",
+      "handover_id",
+      "user_id"
+    ],
+    "orders": []
+  },
+  "club_handover_approvals": {
+    "files": [
+      "src/app/api/clubs/[slug]/handover/route.ts"
+    ],
+    "columns": [
+      "handover_id",
+      "id",
+      "status",
+      "user_id"
+    ],
+    "selects": [
+      "user_id",
+      "id"
+    ],
+    "inserts": [
+      "handover_id",
+      "user_id"
+    ],
+    "updates": [
+      "status"
+    ],
+    "eqs": [
+      "handover_id",
+      "user_id",
+      "id"
+    ],
+    "orders": []
+  },
+  "club_teams": {
+    "files": [
+      "src/app/api/clubs/[slug]/members/route.ts",
+      "src/app/api/clubs/[slug]/teams/route.ts"
+    ],
+    "columns": [
+      "\"approved",
+      "avatar_url)",
+      "club_id",
+      "created_at",
+      "description",
+      "display_name",
+      "head",
+      "id",
+      "leader",
+      "leader_id",
+      "logo_url",
+      "name",
+      "status",
+      "team_id",
+      "username",
+      "{ count"
+    ],
+    "selects": [
+      "name",
+      "*, leader:leader_id(id, username, display_name, avatar_url)",
+      "*\", { count: \"exact\", head: true }).eq(\"club_id\", club.id).eq(\"team_id\", team.id).eq(\"status\", \"approved",
+      "*",
+      "id, leader_id, name"
+    ],
+    "inserts": [
+      "club_id",
+      "name",
+      "description",
+      "logo_url",
+      "leader_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "id",
+      "club_id",
+      "team_id",
+      "status"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "club_projects": {
+    "files": [
+      "src/app/api/clubs/[slug]/projects/route.ts"
+    ],
+    "columns": [
+      "avatar_url)",
+      "club_id",
+      "created_at",
+      "description",
+      "display_name",
+      "id",
+      "image_urls",
+      "leader",
+      "leader_id",
+      "title"
+    ],
+    "selects": [
+      "*, leader:leader_id(username, display_name, avatar_url)",
+      "*"
+    ],
+    "inserts": [
+      "club_id",
+      "title",
+      "description",
+      "image_urls",
+      "leader_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "club_id",
+      "id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "club_recruitments": {
+    "files": [
+      "src/app/api/clubs/[slug]/recruitments/route.ts",
+      "src/app/api/user/notifications/route.ts"
+    ],
+    "columns": [
+      "author_id",
+      "club",
+      "club_id",
+      "created_at",
+      "description",
+      "fakulte",
+      "id",
+      "is_active",
+      "logo_url)",
+      "name",
+      "requirements",
+      "slug",
+      "title"
+    ],
+    "selects": [
+      "*",
+      "id, title, description, created_at, club:clubs(id, name, slug, logo_url)"
+    ],
+    "inserts": [
+      "club_id",
+      "title",
+      "description",
+      "requirements",
+      "is_active"
+    ],
+    "updates": [],
+    "eqs": [
+      "club_id",
+      "id",
+      "author_id",
+      "fakulte",
+      "is_active"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "club_recruitment_applications": {
+    "files": [
+      "src/app/api/clubs/[slug]/recruitments/route.ts"
+    ],
+    "columns": [
+      "avatar_url",
+      "cover_letter",
+      "created_at",
+      "display_name",
+      "email",
+      "fakulte)",
+      "id",
+      "phone_number",
+      "recruitment",
+      "recruitment_id",
+      "school_email",
+      "status",
+      "updated_at",
+      "user",
+      "user_id"
+    ],
+    "selects": [
+      "*, user:user_id(username, display_name, avatar_url, email, school_email, phone_number, fakulte)",
+      "*",
+      "id",
+      "*, recruitment:recruitment_id(title)"
+    ],
+    "inserts": [
+      "recruitment_id",
+      "user_id",
+      "cover_letter",
+      "status"
+    ],
+    "updates": [
+      "updated_at"
+    ],
+    "eqs": [
+      "recruitment_id",
+      "user_id",
+      "id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "club_violations": {
+    "files": [
+      "src/app/api/clubs/[slug]/reports/route.ts"
+    ],
+    "columns": [
+      "club_id",
+      "description",
+      "reporter_id"
+    ],
+    "selects": [
+      "*"
+    ],
+    "inserts": [
+      "club_id",
+      "reporter_id",
+      "description"
+    ],
+    "updates": [],
+    "eqs": [],
+    "orders": []
+  },
+  "koleksiyonlar": {
+    "files": [
+      "src/app/api/collection/create/route.ts",
+      "src/app/api/collection/detail/route.ts",
+      "src/app/api/collection/item/route.ts",
+      "src/app/api/user/repost/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/koleksiyon/[id]/page.tsx",
+      "src/app/sitemap.ts",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "avatar_url)",
+      "created_at",
+      "creator",
+      "description",
+      "display_name",
+      "id",
+      "is_public",
+      "koleksiyon_id",
+      "name",
+      "oge_id",
+      "oge_tipi",
+      "user_id"
+    ],
+    "selects": [
+      "*,\n        creator:kullanicilar!koleksiyonlar_user_id_fkey(username, display_name, avatar_url)",
+      "user_id",
+      "id",
+      "*",
+      "*,\r\n      creator:kullanicilar!koleksiyonlar_user_id_fkey(username, display_name, avatar_url)",
+      "id, created_at"
+    ],
+    "inserts": [
+      "user_id",
+      "name",
+      "description",
+      "is_public"
+    ],
+    "updates": [],
+    "eqs": [
+      "id",
+      "user_id",
+      "name",
+      "koleksiyon_id",
+      "oge_id",
+      "oge_tipi",
+      "is_public"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "koleksiyon_ogeleri": {
+    "files": [
+      "src/app/api/collection/detail/route.ts",
+      "src/app/api/collection/item/route.ts",
+      "src/app/api/user/repost/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/koleksiyon/[id]/page.tsx",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "author",
+      "cover_image",
+      "created_at",
+      "excerpt",
+      "id",
+      "koleksiyon_id",
+      "oge_id",
+      "oge_tipi",
+      "quote_text",
+      "slug",
+      "title",
+      "username)",
+      "views_count"
+    ],
+    "selects": [
+      "*",
+      "id, title, slug, excerpt, cover_image, views_count, created_at,\r\n            author:kullanicilar!makaleler_author_id_fkey(display_name, username)"
+    ],
+    "inserts": [
+      "koleksiyon_id",
+      "oge_id",
+      "oge_tipi",
+      "quote_text"
+    ],
+    "updates": [],
+    "eqs": [
+      "koleksiyon_id",
+      "oge_id",
+      "oge_tipi",
+      "id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "forum_basliklari": {
+    "files": [
+      "src/app/api/collection/detail/route.ts",
+      "src/app/api/forum/create/route.ts",
+      "src/app/api/init-home/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/forum/page.tsx",
+      "src/app/forum/[topic-slug]/page.tsx",
+      "src/app/koleksiyon/[id]/page.tsx",
+      "src/app/sitemap.ts",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "author",
+      "avatar_url",
+      "avatar_url)",
+      "created_at",
+      "created_by",
+      "creator",
+      "display_name",
+      "display_name)",
+      "entry_count",
+      "founder",
+      "id",
+      "logo_url",
+      "name",
+      "president",
+      "role)",
+      "slug",
+      "title",
+      "topic_id",
+      "username",
+      "username)"
+    ],
+    "selects": [
+      "id, title, slug, created_at,\n                creator:kullanicilar!forum_basliklari_created_by_fkey(display_name, username)",
+      "*,\n          entry_count:forum_entryleri(count),\n          creator:kullanicilar!forum_basliklari_created_by_fkey(username, display_name)",
+      "*",
+      "id, name, slug, logo_url, created_at, founder:founder_id(username, display_name, avatar_url), president:president_id(username, display_name, avatar_url)",
+      "id, title, slug",
+      "*,\n      entry_count:forum_entryleri(count),\n      creator:kullanicilar!forum_basliklari_created_by_fkey(username, display_name)",
+      "title, created_at, creator:kullanicilar!forum_basliklari_created_by_fkey(display_name, username)",
+      "*, creator:kullanicilar(username, display_name)",
+      "*, author:kullanicilar(id, username, display_name, avatar_url, role)",
+      "id, title, slug, created_at,\r\n            creator:kullanicilar!forum_basliklari_created_by_fkey(display_name, username)",
+      "slug, created_at"
+    ],
+    "inserts": [
+      "title",
+      "created_by"
+    ],
+    "updates": [],
+    "eqs": [
+      "id",
+      "slug",
+      "topic_id"
+    ],
+    "orders": [
+      "created_at",
+      "name"
+    ]
+  },
+  "kaydedilen_forumlar": {
+    "files": [
+      "src/app/api/forum/save/route.ts",
+      "src/app/api/user/saved/route.ts",
+      "src/app/[username]/page.tsx"
+    ],
+    "columns": [
+      "created_at",
+      "created_at)",
+      "creator",
+      "display_name))",
+      "forum",
+      "forum_id",
+      "kullanici_id",
+      "slug",
+      "title"
+    ],
+    "selects": [
+      "*",
+      "created_at,\n          forum:forum_basliklari(id, title, slug, created_at)",
+      "forum_id, forum_basliklari(*, creator:kullanicilar(username, display_name))"
+    ],
+    "inserts": [
+      "kullanici_id",
+      "forum_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "kullanici_id",
+      "forum_id"
+    ],
+    "orders": []
+  },
+  "videos": {
+    "files": [
+      "src/app/api/init-home/route.ts",
+      "src/app/api/projects/route.ts",
+      "src/app/api/video/route.ts"
+    ],
+    "columns": [
+      "author",
+      "avatar_url",
+      "category",
+      "created_at",
+      "description",
+      "display_name",
+      "duration_seconds",
+      "fakulte",
+      "is_verified_edu)",
+      "project_id",
+      "related_project",
+      "slug)",
+      "title",
+      "user_id",
+      "username",
+      "video_type",
+      "video_url"
+    ],
+    "selects": [
+      "*,\n          author:kullanicilar!videos_user_id_fkey(id, username, display_name, avatar_url, fakulte, is_verified_edu),\n          related_project:projeler!videos_project_id_fkey(id, title, slug)",
+      "*"
+    ],
+    "inserts": [
+      "user_id",
+      "title",
+      "description",
+      "category",
+      "video_url",
+      "duration_seconds",
+      "project_id",
+      "video_type"
+    ],
+    "updates": [],
+    "eqs": [],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "proje_begeniler": {
+    "files": [
+      "src/app/api/init-home/route.ts",
+      "src/app/api/projects/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/saved/route.ts"
+    ],
+    "columns": [
+      "author",
+      "avatar_url)",
+      "avatar_url))",
+      "const { data",
+      "created_at",
+      "display_name",
+      "head",
+      "kullanici_id",
+      "let projectLikedByMe = false;",
+      "liker",
+      "post_id",
+      "project",
+      "projectId);",
+      "project_id",
+      "user_id",
+      "video_id",
+      "{ count"
+    ],
+    "selects": [
+      "project_id",
+      "post_id",
+      "video_id",
+      "*', { count: 'exact', head: true })\n      .eq('project_id', projectId);\n\n    let projectLikedByMe = false;\n    if (currentUserId) {\n      const { data: likeRecord } = await supabaseAdmin\n        .from('proje_begeniler",
+      "kullanici_id",
+      "kullanici_id, project_id, created_at, liker:kullanicilar(username, display_name, avatar_url)",
+      "created_at,\n          project:projeler(*, author:kullanicilar!projeler_author_id_fkey(username, display_name, avatar_url))"
+    ],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "kullanici_id",
+      "user_id",
+      "project_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "gonderi_begeniler": {
+    "files": [
+      "src/app/api/init-home/route.ts",
+      "src/app/api/projects/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/user/notifications/route.ts",
+      "src/app/api/user/saved/route.ts"
+    ],
+    "columns": [
+      "author",
+      "avatar_url)",
+      "avatar_url))",
+      "const { data",
+      "created_at",
+      "display_name",
+      "gonderi_id",
+      "head",
+      "kullanici_id",
+      "let likedByMe = false;",
+      "liker",
+      "makale_id",
+      "post",
+      "post.id);",
+      "post_id",
+      "proje_id",
+      "user_id",
+      "video_id",
+      "{ count"
+    ],
+    "selects": [
+      "post_id",
+      "video_id",
+      "makale_id",
+      "*', { count: 'exact', head: true })\n            .eq('post_id', post.id);\n\n          let likedByMe = false;\n          if (currentUserId) {\n            const { data: likeRecord } = await supabaseAdmin\n              .from('gonderi_begeniler",
+      "kullanici_id",
+      "kullanici_id, post_id, created_at, liker:kullanicilar(username, display_name, avatar_url)",
+      "created_at,\n          post:gonderiler(*, author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url))"
+    ],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "kullanici_id",
+      "user_id",
+      "post_id",
+      "gonderi_id",
+      "proje_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "video_likes": {
+    "files": [
+      "src/app/api/init-home/route.ts"
+    ],
+    "columns": [
+      "kullanici_id",
+      "makale_id",
+      "user_id",
+      "video_id"
+    ],
+    "selects": [
+      "video_id",
+      "makale_id"
+    ],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "user_id",
+      "kullanici_id"
+    ],
+    "orders": []
+  },
+  "kaydedilen_gonderiler": {
+    "files": [
+      "src/app/api/post/save/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/user/saved/route.ts"
+    ],
+    "columns": [
+      "author",
+      "avatar_url))",
+      "created_at",
+      "description",
+      "display_name",
+      "gonderi",
+      "gonderi_id",
+      "id",
+      "image_urls",
+      "kullanici_id",
+      "likes_count",
+      "post_id",
+      "proje_id",
+      "views_count"
+    ],
+    "selects": [
+      "kullanici_id",
+      "created_at,\n          gonderi:gonderiler(id, description, image_urls, likes_count, views_count, created_at, author:kullanicilar!gonderiler_author_id_fkey(username, display_name, avatar_url))"
+    ],
+    "inserts": [
+      "kullanici_id",
+      "gonderi_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "kullanici_id",
+      "gonderi_id",
+      "proje_id",
+      "post_id",
+      "id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "proje_guncellemeler": {
+    "files": [
+      "src/app/api/projects/route.ts",
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/projects/[id]/updates/route.ts",
+      "src/app/api/projects/[id]/updates/[updateId]/feature/route.ts"
+    ],
+    "columns": [
+      "author",
+      "author_id",
+      "avatar_url)",
+      "content",
+      "created_at",
+      "display_name",
+      "id",
+      "image_urls",
+      "is_featured",
+      "project_id",
+      "title"
+    ],
+    "selects": [
+      "*,\n        author:kullanicilar!proje_guncellemeler_author_id_fkey(username, display_name, avatar_url)",
+      "is_featured"
+    ],
+    "inserts": [
+      "project_id",
+      "author_id",
+      "title",
+      "content",
+      "image_urls"
+    ],
+    "updates": [
+      "is_featured"
+    ],
+    "eqs": [
+      "project_id",
+      "id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "project_handover_requests": {
+    "files": [
+      "src/app/api/projects/[id]/handover/route.ts",
+      "src/app/api/user/notifications/route.ts"
+    ],
+    "columns": [
+      "avatar_url)",
+      "created_at",
+      "display_name",
+      "expires_at",
+      "from_user",
+      "from_user_id",
+      "id",
+      "project",
+      "project_id",
+      "responded_at",
+      "status",
+      "title)",
+      "to_user",
+      "to_user_id",
+      "username"
+    ],
+    "selects": [
+      "id,\n        project_id,\n        from_user_id,\n        to_user_id,\n        status,\n        created_at,\n        expires_at,\n        from_user:kullanicilar!project_handover_requests_from_user_id_fkey(id, username, display_name, avatar_url),\n        to_user:kullanicilar!project_handover_requests_to_user_id_fkey(id, username, display_name, avatar_url)",
+      "id, expires_at",
+      "*",
+      "id, project_id, from_user_id, created_at, expires_at, project:projeler(id, title), from_user:kullanicilar!project_handover_requests_from_user_id_fkey(username, display_name, avatar_url)"
+    ],
+    "inserts": [
+      "project_id",
+      "from_user_id",
+      "to_user_id",
+      "status"
+    ],
+    "updates": [
+      "status",
+      "responded_at"
+    ],
+    "eqs": [
+      "project_id",
+      "status",
+      "id",
+      "to_user_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "proje_guncelleme_begeniler": {
+    "files": [
+      "src/app/api/projects/[id]/route.ts",
+      "src/app/api/projects/[id]/updates/[updateId]/like/route.ts"
+    ],
+    "columns": [
+      "// Kullanıcı beğendi mi?",
+      "const { data",
+      "head",
+      "kullanici_id",
+      "let likedByMe = false;",
+      "upd.id);",
+      "update_id",
+      "{ count"
+    ],
+    "selects": [
+      "*', { count: 'exact', head: true })\n          .eq('update_id', upd.id);\n\n        // Kullanıcı beğendi mi?\n        let likedByMe = false;\n        if (currentUserId) {\n          const { data: likeRecord } = await supabaseAdmin\n            .from('proje_guncelleme_begeniler",
+      "kullanici_id"
+    ],
+    "inserts": [
+      "update_id",
+      "kullanici_id"
+    ],
+    "updates": [],
+    "eqs": [
+      "update_id",
+      "kullanici_id"
+    ],
+    "orders": []
+  },
+  "projeler_likes": {
+    "files": [
+      "src/app/api/projects/[id]/route.ts"
+    ],
+    "columns": [
+      "gonderi_id",
+      "post_id",
+      "proje_id"
+    ],
+    "selects": [],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "proje_id",
+      "gonderi_id",
+      "post_id"
+    ],
+    "orders": []
+  },
+  "projeler_comments": {
+    "files": [
+      "src/app/api/projects/[id]/route.ts"
+    ],
+    "columns": [
+      "gonderi_id",
+      "id",
+      "post_id",
+      "proje_id"
+    ],
+    "selects": [],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "proje_id",
+      "gonderi_id",
+      "post_id",
+      "id"
+    ],
+    "orders": []
+  },
+  "kaydedilen_projeler": {
+    "files": [
+      "src/app/api/projects/[id]/route.ts"
+    ],
+    "columns": [
+      "id",
+      "post_id",
+      "proje_id"
+    ],
+    "selects": [],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "proje_id",
+      "post_id",
+      "id"
+    ],
+    "orders": []
+  },
+  "reposts": {
+    "files": [
+      "src/app/api/projects/[id]/route.ts"
+    ],
+    "columns": [
+      "id",
+      "post_id"
+    ],
+    "selects": [],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "post_id",
+      "id"
+    ],
+    "orders": []
+  },
+  "makale_konulari": {
+    "files": [
+      "src/app/api/search/tags/route.ts",
+      "src/app/api/user/onboarding/route.ts"
+    ],
+    "columns": [
+      "id",
+      "konu_id",
+      "makale_id",
+      "onboarded"
+    ],
+    "selects": [
+      "konu_id"
+    ],
+    "inserts": [
+      "makale_id",
+      "konu_id"
+    ],
+    "updates": [
+      "onboarded"
+    ],
+    "eqs": [
+      "id"
+    ],
+    "orders": []
+  },
+  "media": {
+    "files": [
+      "src/app/api/upload/route.ts"
+    ],
+    "columns": [],
+    "selects": [],
+    "inserts": [],
+    "updates": [],
+    "eqs": [],
+    "orders": []
+  },
+  "bildirim_okuma_durumu": {
+    "files": [
+      "src/app/api/user/notifications/mark-read/route.ts",
+      "src/app/api/user/notifications/route.ts"
+    ],
+    "columns": [
+      "last_read_at",
+      "user_id"
+    ],
+    "selects": [
+      "last_read_at"
+    ],
+    "inserts": [],
+    "updates": [],
+    "eqs": [
+      "user_id"
+    ],
+    "orders": []
+  },
+  "video_comments": {
+    "files": [
+      "src/app/api/video/[id]/comment/route.ts"
+    ],
+    "columns": [
+      ")",
+      "author",
+      "avatar_url",
+      "content",
+      "created_at",
+      "display_name",
+      "id",
+      "user_id",
+      "username",
+      "video_id"
+    ],
+    "selects": [
+      "id,\n        video_id,\n        user_id,\n        content,\n        created_at,\n        author:kullanicilar(\n          id,\n          display_name,\n          username,\n          avatar_url\n        )"
+    ],
+    "inserts": [
+      "video_id",
+      "user_id",
+      "content"
+    ],
+    "updates": [],
+    "eqs": [
+      "video_id"
+    ],
+    "orders": [
+      "created_at"
+    ]
+  },
+  "rate_limits": {
+    "files": [
+      "src/lib/rate-limit.ts"
+    ],
+    "columns": [
+      "created_at",
+      "identifier"
+    ],
+    "selects": [],
+    "inserts": [
+      "created_at"
+    ],
+    "updates": [],
+    "eqs": [
+      "identifier"
+    ],
+    "orders": []
+  }
+}

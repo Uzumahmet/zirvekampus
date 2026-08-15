@@ -12,6 +12,7 @@ export default function BasvuruPage() {
   const { firebaseUser, dbUser, isLoading, isAuthenticated } = useAuth();
   
   const [reason, setReason] = useState('');
+  const [targetTopics, setTargetTopics] = useState('');
   const [sampleWriting, setSampleWriting] = useState('');
   const [existingBasvuru, setExistingBasvuru] = useState<YazarBasvuru | null>(null);
   const [basvuruLoading, setBasvuruLoading] = useState(true);
@@ -58,12 +59,18 @@ export default function BasvuruPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim() || reason.length < 50) {
-      setError('Lütfen yazar olma nedeninizi detaylıca açıklayın (en az 50 karakter).');
+    if (!reason.trim() || reason.length < 30) {
+      setError('Lütfen yazar olma nedeninizi açıklayın (en az 30 karakter).');
       return;
     }
-    if (!sampleWriting.trim() || sampleWriting.length < 200) {
-      setError('Lütfen en az 200 karakterlik bir örnek yazı yazın.');
+    if (!targetTopics.trim()) {
+      setError('Lütfen en çok yazmak istediğiniz konuları seçin veya yazın.');
+      return;
+    }
+    // Kelime hesabı
+    const wordCount = sampleWriting.trim().split(/\s+/).filter(Boolean).length;
+    if (wordCount < 200) {
+      setError(`Lütfen en az 200 kelimelik bir örnek yazı yazın. (Şu anki kelime sayısı: ${wordCount})`);
       return;
     }
 
@@ -71,13 +78,14 @@ export default function BasvuruPage() {
     startTransition(async () => {
       try {
         const idToken = await firebaseUser!.idToken;
+        const fullReason = `Neden: ${reason}\nİlgi Konuları: ${targetTopics}`;
         const res = await fetch('/api/author/apply', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${idToken}`,
           },
-          body: JSON.stringify({ reason, sampleWriting }),
+          body: JSON.stringify({ reason: fullReason, targetTopics, sampleWriting }),
         });
 
         if (res.ok) {
@@ -96,7 +104,7 @@ export default function BasvuruPage() {
   if (isLoading || basvuruLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-erciyes-red" />
+        <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -105,14 +113,14 @@ export default function BasvuruPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Başlık */}
       <div className="mb-10 text-center sm:text-left">
-        <div className="inline-flex p-3 rounded-2xl bg-erciyes-red/10 border border-erciyes-red/20 mb-4">
-          <PenTool className="w-6 h-6 text-erciyes-red" />
+        <div className="inline-flex p-3 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 mb-4">
+          <PenTool className="w-6 h-6 text-brand-primary" />
         </div>
         <h1 className="text-4xl font-black tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
           Yazar Başvurusu
         </h1>
         <p className="text-muted-foreground text-sm mt-2 max-w-lg">
-          Erciyes Kampüs platformunda makale yazmak, içerik üretmek ve topluluğa rehberlik etmek için yazarlık başvurusu yapın.
+          ideora platformunda makale yazmak, içerik yayınlamak ve topluluğa katkı sağlamak için başvurunuzu iletin.
         </p>
       </div>
 
@@ -123,14 +131,17 @@ export default function BasvuruPage() {
             <div className="space-y-4">
               <div className="flex items-center gap-3 text-amber-500">
                 <Loader2 className="w-6 h-6 animate-spin" />
-                <h3 className="font-bold text-lg">Başvurunuz Değerlendiriliyor</h3>
+                <h3 className="font-bold text-xl">Başvurunuz Alınmıştır, İncelemeyi Bekliyor</h3>
+              </div>
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 font-semibold text-sm">
+                📌 Başvurunuz alınmıştır, incelenmektedir.
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Yazarlık başvurunuz başarıyla alındı. Editör ekibimiz ve yöneticilerimiz örnek yazınızı ve profilinizi inceliyor. Onaylandığında hesabınız otomatik olarak yazar statüsüne yükseltilecektir.
+                Yazarlık başvurunuz başarıyla alındı. Editör ekibimiz örnek yazınızı ve bilgilerinizi inceliyor. Onaylandığında platformda doğrudan makale yayınlama yetkisi kazanacaksınız. Bu sırada Yazar Paneli'ni özgürce kullanabilir, PDF ve Word içerikleri hazırlayabilirsiniz.
               </p>
               <div className="p-4 bg-secondary/30 rounded-xl border border-border text-xs text-muted-foreground space-y-2">
-                <span className="font-semibold block uppercase tracking-wider">Başvuru Bilgileriniz:</span>
-                <div><strong>Neden:</strong> {existingBasvuru.reason}</div>
+                <span className="font-semibold block uppercase tracking-wider">Başvuru Detayları:</span>
+                <div className="whitespace-pre-wrap"><strong>Bilgi:</strong> {existingBasvuru.review_notes}</div>
                 <div><strong>Tarih:</strong> {new Date(existingBasvuru.created_at).toLocaleDateString('tr-TR')}</div>
               </div>
             </div>
@@ -143,13 +154,13 @@ export default function BasvuruPage() {
                 <h3 className="font-bold text-lg">Başvurunuz Onaylandı!</h3>
               </div>
               <p className="text-sm text-muted-foreground">
-                Tebrikler, yazarlık başvurunuz onaylandı. Yazar panelinizi aktif etmek için şimdi anasayfaya gidebilirsiniz.
+                Tebrikler, yazarlık başvurunuz onaylandı. Artık Yazar Paneli üzerinden makalelerinizi doğrudan yayınlayabilirsiniz.
               </p>
               <button
-                onClick={() => window.location.href = '/'}
-                className="px-6 py-2.5 rounded-full bg-erciyes-red text-white text-sm font-semibold hover:bg-red-700 transition-colors"
+                onClick={() => router.push('/yazar-paneli')}
+                className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-semibold hover:bg-brand-primary-hover transition-colors"
               >
-                Kuruluma Başla
+                Yazar Paneline Git ✍️
               </button>
             </div>
           )}
@@ -173,7 +184,6 @@ export default function BasvuruPage() {
                 <h4 className="font-semibold text-sm mb-3">Tekrar Başvurmak İster misiniz?</h4>
                 <button
                   onClick={async () => {
-                    // Eski başvuruyu silme veya durumu sıfırlama işlemi için API çağırabiliriz
                     if (!firebaseUser) return;
                     const idToken = await firebaseUser.idToken;
                     await fetch('/api/author/apply/reset', {
@@ -204,37 +214,55 @@ export default function BasvuruPage() {
               1. Neden Yazar Olmak İstiyorsunuz?
             </label>
             <p className="text-xs text-muted-foreground">
-              Platforma nasıl bir katkı sunmak istediğinizi detaylandırın. (En az 50 karakter)
+              Platforma nasıl bir katkı sunmak istediğinizi açıklayın.
             </p>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Yazmak istediğiniz alanlar, kampüsteki vizyonunuz..."
-              rows={4}
+              placeholder="Yazarlık vizyonunuz ve paylaşmak istediğiniz deneyimler..."
+              rows={3}
               required
-              className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:border-erciyes-red transition-all resize-none"
+              className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:border-brand-primary transition-all resize-none"
             />
           </div>
 
           {/* Soru 2 */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-erciyes-red" />
-              2. Örnek Yazınız (Taslak Makale)
+            <label className="block text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              2. En Çok Yazmak İstediğiniz Konuları Seçin veya Yazın
             </label>
             <p className="text-xs text-muted-foreground">
-              Editörlerin kaleminizi değerlendirebilmesi için en az 200 karakterlik bir makale taslağı yazın.
+              Örn: Yazılım, Yapay Zeka, Psikoloji, Kampüs Yaşamı, Tarih, Sanat vb.
+            </p>
+            <input
+              type="text"
+              value={targetTopics}
+              onChange={(e) => setTargetTopics(e.target.value)}
+              placeholder="Hangi alanlarda ve konularda içerik üretmek istiyorsunuz?"
+              required
+              className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:border-brand-primary transition-all"
+            />
+          </div>
+
+          {/* Soru 3 */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+              <FileText className="w-4 h-4 text-brand-primary" />
+              3. Örnek Yazınız (En Az 200 Kelime)
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Editörlerin kaleminizi değerlendirebilmesi için en az 200 kelimelik örnek bir yazı ekleyin.
             </p>
             <textarea
               value={sampleWriting}
               onChange={(e) => setSampleWriting(e.target.value)}
-              placeholder="Başlık ve makale metnini buraya ekleyin..."
-              rows={10}
+              placeholder="Makale başlığı ve örnek metninizi buraya yazın..."
+              rows={9}
               required
-              className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:border-erciyes-red transition-all resize-none"
+              className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:border-brand-primary transition-all resize-none"
             />
-            <div className="text-right text-[10px] text-muted-foreground">
-              {sampleWriting.length} karakter (Minimum 200)
+            <div className="text-right text-[10px] font-mono text-muted-foreground">
+              {sampleWriting.trim().split(/\s+/).filter(Boolean).length} / 200 Kelime
             </div>
           </div>
 
@@ -242,7 +270,7 @@ export default function BasvuruPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-erciyes-red text-white text-sm font-bold hover:bg-red-700 transition-colors disabled:opacity-60 ml-auto shadow-lg"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-bold hover:bg-brand-primary-hover transition-colors disabled:opacity-60 ml-auto shadow-lg"
           >
             {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             Başvuruyu Gönder

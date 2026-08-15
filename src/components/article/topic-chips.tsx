@@ -15,7 +15,7 @@ export default function TopicChips({ konular, articles }: TopicChipsProps) {
   const [activeKonu, setActiveKonu] = useState<number | null>(null);
 
   const filteredArticles = activeKonu
-    ? articles.filter((a) => a.konular.some((k) => k.id === activeKonu))
+    ? articles.filter((a) => a.konular?.some((k) => k.id === activeKonu))
     : articles;
 
   return (
@@ -28,8 +28,8 @@ export default function TopicChips({ konular, articles }: TopicChipsProps) {
           className={cn(
             'flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 border',
             activeKonu === null
-              ? 'bg-erciyes-red text-white border-erciyes-red shadow-glow-red'
-              : 'bg-secondary text-muted-foreground border-border hover:border-erciyes-red/50 hover:text-foreground'
+              ? 'bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all border-brand-primary shadow-glow-brand'
+              : 'bg-secondary text-muted-foreground border-border hover:border-brand-primary/50 hover:text-foreground'
           )}
         >
           Tümü
@@ -37,7 +37,7 @@ export default function TopicChips({ konular, articles }: TopicChipsProps) {
         </motion.button>
 
         {konular.map((konu) => {
-          const count = articles.filter((a) => a.konular.some((k) => k.id === konu.id)).length;
+          const count = articles.filter((a) => a.konular?.some((k) => k.id === konu.id)).length;
           if (count === 0) return null;
 
           return (
@@ -50,8 +50,8 @@ export default function TopicChips({ konular, articles }: TopicChipsProps) {
               className={cn(
                 'flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 border',
                 activeKonu === konu.id
-                  ? 'bg-erciyes-red text-white border-erciyes-red shadow-glow-red'
-                  : 'bg-secondary text-muted-foreground border-border hover:border-erciyes-red/50 hover:text-foreground'
+                  ? 'bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all border-brand-primary shadow-glow-brand'
+                  : 'bg-secondary text-muted-foreground border-border hover:border-brand-primary/50 hover:text-foreground'
               )}
             >
               {konu.name}

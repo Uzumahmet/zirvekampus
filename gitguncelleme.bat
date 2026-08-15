@@ -1,9 +1,9 @@
 @echo off
 cls
-title Zirve Kampüs - Git Guncelleme Sihirbazi
+title ideora - Git Guncelleme Sihirbazi
 
 echo =======================================================
-echo          ZIRVE KAMPUS GIT GUNCELLEME SIHIRBAZI
+echo          IDEORA GIT GUNCELLEME SIHIRBAZI
 echo =======================================================
 echo.
 

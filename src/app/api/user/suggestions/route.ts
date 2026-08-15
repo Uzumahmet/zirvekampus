@@ -28,33 +28,33 @@ export async function GET(request: NextRequest) {
     // 1. Kullanıcı bilgilerini ve takip ettiklerini al
     if (currentUserId) {
       const { data: userProfile } = await supabaseAdmin
-        .from('kullanicilar')
-        .select('fakulte')
+        .from('users')
+        .select('faculty')
         .eq('id', currentUserId)
         .single();
 
-      myFaculty = userProfile?.fakulte || null;
+      myFaculty = userProfile?.faculty || null;
 
       const { data: followingRecords } = await supabaseAdmin
-        .from('yazar_takip')
-        .select('yazar_id')
-        .eq('takipci_id', currentUserId);
+        .from('user_follows')
+        .select('author_id')
+        .eq('follower_id', currentUserId);
 
-      followingIds = (followingRecords ?? []).map((r) => r.yazar_id);
+      followingIds = (followingRecords ?? []).map((r) => r.author_id);
     }
 
     // Kendimizi ve zaten takip ettiklerimizi dışlamak için bir liste
     const excludedIds = [currentUserId, ...followingIds].filter(Boolean) as string[];
 
-    let suggestedUsers: any[] = [];
+    let suggestedUsers: { id: string; username: string; display_name: string | null; avatar_url: string | null; faculty: string | null; is_faculty_hidden?: boolean; bio?: string | null }[] = [];
 
     // 2. Kendi fakültesindeki kişileri çek
     if (myFaculty) {
       let query = supabaseAdmin
-        .from('kullanicilar')
+        .from('users')
         .select('*')
-        .eq('fakulte', myFaculty)
-        .eq('onboarded', true);
+        .eq('faculty', myFaculty)
+        .eq('is_onboarded', true);
 
       if (excludedIds.length > 0) {
         query = query.not('id', 'in', `(${excludedIds.join(',')})`);
@@ -72,9 +72,9 @@ export async function GET(request: NextRequest) {
       const newExcludeIds = [...excludedIds, ...suggestedUsers.map((u) => u.id)];
       
       let query = supabaseAdmin
-        .from('kullanicilar')
+        .from('users')
         .select('*')
-        .eq('onboarded', true);
+        .eq('is_onboarded', true);
 
       if (newExcludeIds.length > 0) {
         query = query.not('id', 'in', `(${newExcludeIds.join(',')})`);
@@ -91,11 +91,11 @@ export async function GET(request: NextRequest) {
       suggestedUsers.map(async (user) => {
         const [takipciCount, makaleCount] = await Promise.all([
           supabaseAdmin
-            .from('yazar_takip')
+            .from('user_follows')
             .select('*', { count: 'exact', head: true })
-            .eq('yazar_id', user.id),
+            .eq('author_id', user.id),
           supabaseAdmin
-            .from('makaleler')
+            .from('articles')
             .select('*', { count: 'exact', head: true })
             .eq('author_id', user.id)
             .eq('status', 'published'),
@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
           username: user.username,
           display_name: user.display_name,
           avatar_url: user.avatar_url,
-          fakulte: user.fakulte_gizli ? null : user.fakulte,
+          faculty: user.is_faculty_hidden ? null : user.faculty,
           bio: user.bio,
           follower_count: takipciCount.count ?? 0,
           article_count: makaleCount.count ?? 0,

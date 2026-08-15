@@ -5,53 +5,58 @@ import YazarlarListesi from './yazarlar-listesi';
 import { Users, PenSquare } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Yazarlar | Erciyes Kampüs',
+  title: 'Yazarlar | ideora',
   description:
-    'Erciyes Üniversitesi öğrencilerinin seçkin yazarlarını keşfedin. Makale, takipçi ve beğeni sayılarına göre sıralanmış yazarlar.',
+    'ideora topluluğunun seçkin yazarlarını keşfedin. Makale, takipçi ve beğeni sayılarına göre sıralanmış yazarlar.',
 };
 
 // 5 dakikada bir ISR — yeni yazar eklenince yenilenir
 export const revalidate = 300;
 
 async function getYazarlar(): Promise<YazarProfile[]> {
-  // Yazar, editör ve admin rollerini getir
+  // Tüm kullanıcıları getir
   const { data: kullanicilar } = await supabaseAdmin
-    .from('kullanicilar')
+    .from('users')
     .select('*')
-    .in('role', ['yazar', 'editor', 'admin'])
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false });
 
   if (!kullanicilar || kullanicilar.length === 0) return [];
 
-  // Filtre: Yazar rolündekiler her zaman, admin ve editörler ise sadece show_as_writer true ise görünür.
-  const filtrelenmisKullanicilar = kullanicilar.filter((k) => {
-    if (k.role === 'yazar') return true;
-    return (k as any).show_as_writer === true;
-  });
-
-  // Her yazar için istatistik ve son makale verilerini toplu getir
-  const yazarProfilPromises = filtrelenmisKullanicilar.map(async (k) => {
+  // Her kullanıcı için istatistik ve son makale verilerini getir
+  const yazarProfilPromises = kullanicilar.map(async (k) => {
     const [
       makaleResult,
+      gonderiResult,
+      forumResult,
       takipciResult,
       begeniResult,
     ] = await Promise.all([
       supabaseAdmin
-        .from('makaleler')
+        .from('articles')
         .select('views_count, title, slug, created_at')
         .eq('author_id', k.id)
         .eq('status', 'published')
         .order('created_at', { ascending: false }),
 
       supabaseAdmin
-        .from('yazar_takip')
-        .select('takipci_id', { count: 'exact' })
-        .eq('yazar_id', k.id),
+        .from('posts')
+        .select('id', { count: 'exact' })
+        .eq('author_id', k.id),
 
       supabaseAdmin
-        .from('yazar_begeni')
-        .select('kullanici_id', { count: 'exact' })
-        .eq('yazar_id', k.id),
+        .from('forum_entries')
+        .select('id', { count: 'exact' })
+        .eq('author_id', k.id),
+
+      supabaseAdmin
+        .from('user_follows')
+        .select('follower_id', { count: 'exact' })
+        .eq('author_id', k.id),
+
+      supabaseAdmin
+        .from('user_likes')
+        .select('user_id', { count: 'exact' })
+        .eq('author_id', k.id),
     ]);
 
     const makaleler = makaleResult.data ?? [];
@@ -63,6 +68,8 @@ async function getYazarlar(): Promise<YazarProfile[]> {
     return {
       ...k,
       makale_sayisi: makaleler.length,
+      gonderi_sayisi: gonderiResult.count ?? 0,
+      forum_sayisi: forumResult.count ?? 0,
       takipci_sayisi: takipciResult.count ?? 0,
       begeni_sayisi: begeniResult.count ?? 0,
       toplam_okuma,
@@ -72,8 +79,8 @@ async function getYazarlar(): Promise<YazarProfile[]> {
 
   const yazarlar = await Promise.all(yazarProfilPromises);
 
-  // Toplam okuma sayısına göre sırala (en popüler yazar önce)
-  return yazarlar.sort((a, b) => b.toplam_okuma - a.toplam_okuma);
+  // Varsayılan sıralama: Toplam etkileşim (gönderi + makale + takipçi) veya okuma
+  return yazarlar.sort((a, b) => ((b.gonderi_sayisi ?? 0) + (b.makale_sayisi ?? 0) + (b.toplam_okuma ?? 0)) - ((a.gonderi_sayisi ?? 0) + (a.makale_sayisi ?? 0) + (a.toplam_okuma ?? 0)));
 }
 
 export default async function YazarlarPage() {
@@ -84,26 +91,26 @@ export default async function YazarlarPage() {
       {/* Başlık */}
       <div className="mb-10 text-center sm:text-left">
         <div className="flex flex-col sm:flex-row items-center gap-3 mb-3 justify-center sm:justify-start">
-          <div className="p-2.5 rounded-xl bg-erciyes-red/10 border border-erciyes-red/20">
-            <PenSquare className="w-5 h-5 text-erciyes-red" />
+          <div className="p-2.5 rounded-xl bg-brand-primary/10 border border-brand-primary/20">
+            <Users className="w-5 h-5 text-brand-primary" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Yazarlar</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Kullanıcılar & Yazarlar</h1>
         </div>
         <p className="text-muted-foreground max-w-xl mx-auto sm:mx-0 text-sm">
-          Erciyes Üniversitesi&apos;nin seçkin yazarlarını keşfedin. Takip edin, beğenin ve makalelerini inceleyin.
+          ideora topluluğunun üyelerini ve seçkin yazarlarını keşfedin. Rollerine, gönderi sayılarına ve etkileşimlerine göre listeleyin.
         </p>
 
         {yazarlar.length > 0 && (
           <div className="flex items-center justify-center sm:justify-start gap-2 mt-4">
-            <Users className="w-4 h-4 text-muted-foreground" />
+            <PenSquare className="w-4 h-4 text-muted-foreground" />
             <span className="text-xs text-muted-foreground">
-              Sistemde <span className="font-semibold text-foreground">{yazarlar.length}</span> yazar kayıtlı
+              Sistemde <span className="font-semibold text-foreground">{yazarlar.length}</span> kullanıcı kayıtlı
             </span>
           </div>
         )}
       </div>
 
-      {/* Yazar Listesi (client component — arama filtresi için) */}
+      {/* Yazar ve Kullanıcı Listesi (client component — filtre ve sekmeler için) */}
       <YazarlarListesi yazarlar={yazarlar} />
     </div>
   );

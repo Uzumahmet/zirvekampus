@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { verifyFirebaseToken } from '@/lib/firebase/admin';
+import { extractBearerToken } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,10 +16,10 @@ export async function GET(request: Request) {
 
     // 1. Koleksiyonu çek
     const { data: col, error: colError } = await supabaseAdmin
-      .from('koleksiyonlar')
+      .from('collections')
       .select(`
         *,
-        creator:kullanicilar!koleksiyonlar_user_id_fkey(username, display_name, avatar_url)
+        creator:users!collections_user_id_fkey(username, display_name, avatar_url)
       `)
       .eq('id', id)
       .single();
@@ -26,34 +28,64 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Koleksiyon bulunamadı.' }, { status: 404 });
     }
 
+    // Özel koleksiyon erişim kontrolü
+    if (col.is_public === false) {
+      const token = extractBearerToken(request.headers.get('Authorization'));
+      if (!token) {
+        return NextResponse.json({ error: 'Bu koleksiyonu görüntüleme yetkiniz yok.' }, { status: 403 });
+      }
+
+      try {
+        const decoded = await verifyFirebaseToken(token);
+        if (decoded.uid !== col.user_id) {
+          return NextResponse.json({ error: 'Bu koleksiyonu görüntüleme yetkiniz yok.' }, { status: 403 });
+        }
+      } catch (authErr) {
+        return NextResponse.json({ error: 'Bu koleksiyonu görüntüleme yetkiniz yok.' }, { status: 403 });
+      }
+    }
+
     // 2. Koleksiyon ögelerini çek
     const { data: ogeler, error: ogelerError } = await supabaseAdmin
-      .from('koleksiyon_ogeleri')
+      .from('collection_items')
       .select('*')
       .eq('koleksiyon_id', id);
 
     const itemsWithDetails = [];
-    if (ogeler) {
+    if (ogeler && ogeler.length > 0) {
+      const articleIds = ogeler.filter(o => o.oge_tipi === 'article').map(o => o.oge_id);
+      const forumIds = ogeler.filter(o => o.oge_tipi !== 'article').map(o => o.oge_id);
+
+      const [articlesResult, forumsResult] = await Promise.all([
+        articleIds.length > 0
+          ? supabaseAdmin
+              .from('articles')
+              .select(`
+                id, title, slug, excerpt, cover_image, views_count, created_at,
+                author:users!articles_author_id_fkey(display_name, username)
+              `)
+              .in('id', articleIds)
+          : Promise.resolve({ data: [] }),
+        forumIds.length > 0
+          ? supabaseAdmin
+              .from('forum_threads')
+              .select(`
+                id, title, slug, created_at,
+                creator:users(display_name, username)
+              `)
+              .in('id', forumIds)
+          : Promise.resolve({ data: [] }),
+      ]);
+
+      const articleMap = new Map((articlesResult.data || []).map((a: { id: string }) => [a.id, a]));
+      const forumMap = new Map((forumsResult.data || []).map((f: { id: string }) => [f.id, f]));
+
       for (const oge of ogeler) {
         if (oge.oge_tipi === 'article') {
-          const { data: art } = await supabaseAdmin
-            .from('makaleler')
-            .select(`
-              id, title, slug, excerpt, cover_image, views_count, created_at,
-              author:kullanicilar!makaleler_author_id_fkey(display_name, username)
-            `)
-            .eq('id', oge.oge_id)
-            .single();
+          const art = articleMap.get(oge.oge_id);
           if (art) itemsWithDetails.push({ ...oge, details: art });
         } else {
-          const { data: frm } = await supabaseAdmin
-            .from('forum_basliklari')
-            .select(`
-              id, title, slug, created_at,
-              creator:kullanicilar!forum_basliklari_created_by_fkey(display_name, username)
-            `)
-            .eq('id', oge.oge_id)
-            .single();
+          const frm = forumMap.get(oge.oge_id);
           if (frm) itemsWithDetails.push({ ...oge, details: frm });
         }
       }

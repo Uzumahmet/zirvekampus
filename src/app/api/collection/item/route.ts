@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
     // Koleksiyonun kullanıcıya ait olduğunu doğrula
     const { data: collection, error: colError } = await supabaseAdmin
-      .from('koleksiyonlar')
+      .from('collections')
       .select('user_id')
       .eq('id', collectionId)
       .single();
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
     if (action === 'add') {
       const { error: insertError } = await supabaseAdmin
-        .from('koleksiyon_ogeleri')
+        .from('collection_items')
         .insert({
           koleksiyon_id: collectionId,
           oge_id: itemId,
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, added: true });
     } else if (action === 'remove') {
       const { error: deleteError } = await supabaseAdmin
-        .from('koleksiyon_ogeleri')
+        .from('collection_items')
         .delete()
         .eq('koleksiyon_id', collectionId)
         .eq('oge_id', itemId);

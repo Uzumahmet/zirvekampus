@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
     // 1. Profil Güncelleme
     const { error: profileError } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .update({
         display_name: displayName,
         bio: bio,
@@ -39,15 +39,15 @@ export async function POST(request: Request) {
     // 2. Yazar Konuları Kaydetme
     if (Array.isArray(konular) && konular.length > 0) {
       // Önce varsa eski konuları temizle
-      await supabaseAdmin.from('yazar_konulari').delete().eq('yazar_id', userId);
+      await supabaseAdmin.from('author_topics').delete().eq('author_id', userId);
 
       const konuEkleme = konular.map((konuId: number) => ({
-        yazar_id: userId,
-        konu_id: konuId,
+        author_id: userId,
+        topic_id: konuId,
       }));
 
       const { error: konularError } = await supabaseAdmin
-        .from('yazar_konulari')
+        .from('author_topics')
         .insert(konuEkleme);
 
       if (konularError) {
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
 
       const { data: newArticle, error: articleError } = await supabaseAdmin
-        .from('makaleler')
+        .from('articles')
         .insert({
           title: makaleBasligi,
           slug: uniqueSlug,
@@ -87,18 +87,18 @@ export async function POST(request: Request) {
       // Makaleye konu ilişkisini ekle
       if (makaleKonuId) {
         await supabaseAdmin
-          .from('makale_konulari')
+          .from('article_topics')
           .insert({
-            makale_id: newArticle.id,
-            konu_id: makaleKonuId,
+            article_id: newArticle.id,
+            topic_id: makaleKonuId,
           });
       }
     }
 
     // 4. Onboarding Tamamlandı İşareti
     const { error: onboardError } = await supabaseAdmin
-      .from('kullanicilar')
-      .update({ onboarded: true })
+      .from('users')
+      .update({ is_onboarded: true })
       .eq('id', userId);
 
     if (onboardError) {

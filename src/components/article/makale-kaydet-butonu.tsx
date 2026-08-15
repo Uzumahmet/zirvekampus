@@ -80,13 +80,13 @@ export default function MakaleKaydetButonu({ makaleId, className }: MakaleKaydet
       className={cn(
         'flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-all duration-200 disabled:opacity-50',
         isSaved
-          ? 'bg-erciyes-red/10 text-erciyes-red border-erciyes-red/30 hover:bg-erciyes-red/20'
+          ? 'bg-brand-primary/10 text-brand-primary border-brand-primary/30 hover:bg-brand-primary/20'
           : 'border-border text-muted-foreground hover:bg-secondary',
         className
       )}
     >
       {isSaved ? (
-        <BookmarkCheck className="w-4 h-4 fill-erciyes-red" />
+        <BookmarkCheck className="w-4 h-4 fill-brand-primary" />
       ) : (
         <Bookmark className="w-4 h-4" />
       )}

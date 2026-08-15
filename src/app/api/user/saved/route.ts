@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 
     // 1. Kullanıcıyı bul
     const { data: user, error: userError } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .select('id')
       .eq('username', username)
       .single();
@@ -39,90 +39,240 @@ export async function GET(request: Request) {
     }
 
     // 2. Geçmiş Mesajlar (Forum entryleri + başlık bilgisi)
-    const { data: entryler } = await supabaseAdmin
-      .from('forum_entryleri')
-      .select(`
-        *,
-        topic:forum_basliklari(title, slug)
-      `)
-      .eq('author_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(30);
+    let entryler: unknown[] = [];
+    if (isOwnProfile) {
+      try {
+        const { data: userEntries } = await supabaseAdmin
+          .from('forum_entries')
+          .select(`
+            *,
+            topic:forum_threads(title, slug)
+          `)
+          .eq('author_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+
+        entryler = userEntries || [];
+      } catch (err) {
+        console.warn('forum_entries fetch error:', err);
+      }
+    }
 
     // 3. Koleksiyonlar
-    let colQuery = supabaseAdmin
-      .from('koleksiyonlar')
-      .select('*')
-      .eq('user_id', user.id);
-
-    if (!isOwnProfile) {
-      // Başkası bakıyorsa sadece herkese açık koleksiyonlar
-      colQuery = colQuery.eq('is_public', true);
-    }
-    const { data: koleksiyonlar } = await colQuery.order('created_at', { ascending: false });
-
-    // Her koleksiyonun içindeki ögeleri de çek
     const koleksiyonlarWithItems = [];
-    if (koleksiyonlar) {
-      for (const col of koleksiyonlar) {
-        const { data: ogeler } = await supabaseAdmin
-          .from('koleksiyon_ogeleri')
+    try {
+      let colQuery = supabaseAdmin
+        .from('collections')
+        .select('*')
+        .eq('user_id', user.id);
+
+      if (!isOwnProfile) {
+        colQuery = colQuery.eq('is_public', true);
+      }
+      const { data: koleksiyonlar } = await colQuery.order('created_at', { ascending: false });
+
+      if (koleksiyonlar && koleksiyonlar.length > 0) {
+        const colIds = koleksiyonlar.map((c: { id: string }) => c.id);
+        const { data: allOgeler } = await supabaseAdmin
+          .from('collection_items')
           .select('*')
-          .eq('koleksiyon_id', col.id);
+          .in('koleksiyon_id', colIds);
 
-        const itemsWithDetails = [];
-        if (ogeler) {
-          for (const oge of ogeler) {
-            if (oge.oge_tipi === 'article') {
-              const { data: art } = await supabaseAdmin
-                .from('makaleler')
-                .select('title, slug')
-                .eq('id', oge.oge_id)
-                .single();
-              if (art) itemsWithDetails.push({ ...oge, title: art.title, slug: art.slug });
-            } else {
-              const { data: frm } = await supabaseAdmin
-                .from('forum_basliklari')
-                .select('title, slug')
-                .eq('id', oge.oge_id)
-                .single();
-              if (frm) itemsWithDetails.push({ ...oge, title: frm.title, slug: frm.slug });
-            }
+        const ogelerData = allOgeler || [];
+        const articleIds = Array.from(new Set(ogelerData.filter(o => o.oge_tipi === 'article').map(o => o.oge_id)));
+        const forumIds = Array.from(new Set(ogelerData.filter(o => o.oge_tipi !== 'article').map(o => o.oge_id)));
+
+        const [articlesResult, forumsResult] = await Promise.all([
+          articleIds.length > 0
+            ? supabaseAdmin.from('articles').select('id, title, slug').in('id', articleIds)
+            : Promise.resolve({ data: [] }),
+          forumIds.length > 0
+            ? supabaseAdmin.from('forum_threads').select('id, title, slug').in('id', forumIds)
+            : Promise.resolve({ data: [] }),
+        ]);
+
+        const articleMap = new Map((articlesResult.data || []).map((a: { id: string; title: string; slug: string }) => [a.id, a]));
+        const forumMap = new Map((forumsResult.data || []).map((f: { id: string; title: string; slug: string }) => [f.id, f]));
+
+        const ogelerByColId: Record<string, unknown[]> = {};
+        ogelerData.forEach((oge: { koleksiyon_id: string; oge_tipi: string; oge_id: string }) => {
+          if (!ogelerByColId[oge.koleksiyon_id]) ogelerByColId[oge.koleksiyon_id] = [];
+          let details = null;
+          if (oge.oge_tipi === 'article') {
+            const art = articleMap.get(oge.oge_id);
+            if (art) details = { title: art.title, slug: art.slug };
+          } else {
+            const frm = forumMap.get(oge.oge_id);
+            if (frm) details = { title: frm.title, slug: frm.slug };
           }
+          if (details) {
+            ogelerByColId[oge.koleksiyon_id].push({ ...oge, ...details });
+          }
+        });
+
+        for (const col of koleksiyonlar) {
+          koleksiyonlarWithItems.push({ ...col, ogeler: ogelerByColId[col.id] || [] });
         }
-        koleksiyonlarWithItems.push({ ...col, ogeler: itemsWithDetails });
+      }
+    } catch (err) {
+      console.warn('collections fetch error:', err);
+    }
+
+    // 4. Kaydedilen Makaleler
+    let kaydedilenMakaleler: unknown[] = [];
+    if (isOwnProfile) {
+      try {
+        const { data: savedArt } = await supabaseAdmin
+          .from('saved_articles')
+          .select(`
+            created_at,
+            makale:articles(id, title, slug, excerpt, cover_image, views_count, created_at)
+          `)
+          .eq('user_id', user.id);
+        
+        if (savedArt) {
+          kaydedilenMakaleler = savedArt.map(item => item.makale).filter(Boolean);
+        }
+      } catch (err) {
+        console.warn('saved_articles fetch error:', err);
       }
     }
 
-    // 4. Kaydedilen Makaleler (Sadece kendi profiliyse)
-    let kaydedilenMakaleler: any[] = [];
+    // 5. Kaydedilen Forumlar
+    let kaydedilenForumlar: unknown[] = [];
     if (isOwnProfile) {
-      const { data: savedArt } = await supabaseAdmin
-        .from('kaydedilen_makaleler')
-        .select(`
-          created_at,
-          makale:makaleler(id, title, slug, excerpt, cover_image, views_count, created_at)
-        `)
-        .eq('kullanici_id', user.id);
-      
-      if (savedArt) {
-        kaydedilenMakaleler = savedArt.map(item => item.makale).filter(Boolean);
+      try {
+        const { data: savedFrm } = await supabaseAdmin
+          .from('saved_forum_threads')
+          .select(`
+            created_at,
+            forum:forum_threads(id, title, slug, created_at)
+          `)
+          .eq('user_id', user.id);
+        
+        if (savedFrm) {
+          kaydedilenForumlar = savedFrm.map(item => item.forum).filter(Boolean);
+        }
+      } catch (err) {
+        console.warn('saved_forum_threads fetch error:', err);
       }
     }
 
-    // 5. Kaydedilen Forumlar (Sadece kendi profiliyse)
-    let kaydedilenForumlar: any[] = [];
+    // 5b. Kaydedilen Gönderiler
+    let kaydedilenGonderiler: unknown[] = [];
     if (isOwnProfile) {
-      const { data: savedFrm } = await supabaseAdmin
-        .from('kaydedilen_forumlar')
-        .select(`
-          created_at,
-          forum:forum_basliklari(id, title, slug, created_at)
-        `)
-        .eq('kullanici_id', user.id);
-      
-      if (savedFrm) {
-        kaydedilenForumlar = savedFrm.map(item => item.forum).filter(Boolean);
+      try {
+        const { data: savedPost } = await supabaseAdmin
+          .from('saved_posts')
+          .select(`
+            created_at,
+            post:posts(id, content, media_urls, media_type, created_at, author:users!posts_author_id_fkey(username, display_name, avatar_url))
+          `)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+        
+        if (savedPost) {
+          kaydedilenGonderiler = savedPost.map((item: { post: unknown }) => item.post).filter(Boolean);
+        }
+      } catch (err) {
+        console.warn('saved_posts fetch error:', err);
+      }
+    }
+
+    // 6. Yorumlar Geçmişi
+    let gonderiYorumlari: unknown[] = [];
+    let projeYorumlari: unknown[] = [];
+    let guncellemeYorumlari: unknown[] = [];
+
+    if (isOwnProfile) {
+      try {
+        const { data: gComms } = await supabaseAdmin
+          .from('post_comments')
+          .select(`
+            id,
+            content,
+            created_at,
+            post_id,
+            posts(content, author_id, users!posts_author_id_fkey(username, display_name))
+          `)
+          .eq('author_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (gComms) gonderiYorumlari = gComms;
+      } catch (err) {
+        console.warn('post_comments fetch error:', err);
+      }
+
+      try {
+        const { data: pComms } = await supabaseAdmin
+          .from('project_comments')
+          .select(`
+            id,
+            content,
+            created_at,
+            project_id,
+            projects(title, author_id, users!projects_author_id_fkey(username, display_name))
+          `)
+          .eq('author_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (pComms) projeYorumlari = pComms;
+      } catch (err) {
+        console.warn('project_comments fetch error:', err);
+      }
+
+      try {
+        const { data: uComms } = await supabaseAdmin
+          .from('project_update_comments')
+          .select(`
+            id,
+            content,
+            created_at,
+            update_id,
+            project_updates(title, project_id, projects(title, author_id, users!projects_author_id_fkey(username, display_name)))
+          `)
+          .eq('author_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (uComms) guncellemeYorumlari = uComms;
+      } catch (err) {
+        console.warn('project_update_comments fetch error:', err);
+      }
+    }
+
+    // 7. Beğenilen İçerikler
+    let gonderiBegenileri: unknown[] = [];
+    let projeBegenileri: unknown[] = [];
+
+    if (isOwnProfile) {
+      try {
+        const { data: gLikes } = await supabaseAdmin
+          .from('post_likes')
+          .select(`
+            created_at,
+            post:posts(*, author:users!posts_author_id_fkey(username, display_name, avatar_url))
+          `)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (gLikes) gonderiBegenileri = gLikes.map(item => item.post).filter(Boolean);
+      } catch (err) {
+        console.warn('post_likes fetch error:', err);
+      }
+
+      try {
+        const { data: pLikes } = await supabaseAdmin
+          .from('project_likes')
+          .select(`
+            created_at,
+            project:projects(*, author:users!projects_author_id_fkey(username, display_name, avatar_url))
+          `)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (pLikes) projeBegenileri = pLikes.map(item => item.project).filter(Boolean);
+      } catch (err) {
+        console.warn('project_likes fetch error:', err);
       }
     }
 
@@ -133,6 +283,16 @@ export async function GET(request: Request) {
       koleksiyonlar: koleksiyonlarWithItems,
       kaydedilenMakaleler,
       kaydedilenForumlar,
+      kaydedilenGonderiler,
+      comments: {
+        gonderi: gonderiYorumlari,
+        proje: projeYorumlari,
+        guncelleme: guncellemeYorumlari
+      },
+      likes: {
+        gonderi: gonderiBegenileri,
+        proje: projeBegenileri
+      }
     });
   } catch (error) {
     console.error('Saved items hatası:', error);

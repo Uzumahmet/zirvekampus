@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { formatRelativeTime, cn } from '@/lib/utils';
 import { MessageSquare, ArrowRight, TrendingUp } from 'lucide-react';
 
-interface ForumTopic {
+export interface ForumTopic {
   id: string;
   title: string;
   slug: string;
@@ -25,7 +25,7 @@ export default function ForumSidebar({ topics, compact = false }: ForumSidebarPr
             <p className="text-xs text-muted-foreground">En aktif konular</p>
             <Link
               href="/forum"
-              className="flex items-center gap-1 text-xs text-erciyes-red hover:text-erciyes-red/80 font-medium transition-colors group"
+              className="flex items-center gap-1 text-xs text-brand-primary hover:text-brand-primary/80 font-medium transition-colors group"
             >
               Tümü
               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
@@ -43,7 +43,7 @@ export default function ForumSidebar({ topics, compact = false }: ForumSidebarPr
           topics.map((topic, index) => (
             <Link
               key={topic.id}
-              href={`/forum/${topic.slug}`}
+              href={`/forum/${topic.slug || topic.id}`}
               className="flex items-start gap-3 px-4 py-3 hover:bg-secondary/30 transition-colors group"
             >
               {/* Sıra Numarası */}
@@ -51,11 +51,11 @@ export default function ForumSidebar({ topics, compact = false }: ForumSidebarPr
                 className={cn(
                   'flex-shrink-0 w-5 h-5 rounded text-xs font-bold flex items-center justify-center mt-0.5',
                   index === 0
-                    ? 'bg-erciyes-red text-white'
+                    ? 'bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all'
                     : index === 1
-                    ? 'bg-erciyes-red/70 text-white'
+                    ? 'bg-brand-primary/70 text-white'
                     : index === 2
-                    ? 'bg-erciyes-red/40 text-erciyes-red'
+                    ? 'bg-brand-primary/40 text-brand-primary'
                     : 'bg-secondary text-muted-foreground'
                 )}
               >
@@ -63,7 +63,7 @@ export default function ForumSidebar({ topics, compact = false }: ForumSidebarPr
               </span>
 
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground group-hover:text-erciyes-red transition-colors line-clamp-2 leading-snug">
+                <p className="text-sm font-medium text-foreground group-hover:text-brand-primary transition-colors line-clamp-2 leading-snug">
                   {topic.title}
                 </p>
                 <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
@@ -71,7 +71,7 @@ export default function ForumSidebar({ topics, compact = false }: ForumSidebarPr
                     <MessageSquare className="w-3 h-3" />
                     {typeof topic.entry_count === 'number'
                       ? topic.entry_count
-                      : (topic.entry_count as any)?.[0]?.count ?? 0}{' '}
+                      : (topic.entry_count as unknown as { count: number }[])?.[0]?.count ?? 0}{' '}
                     entry
                   </span>
                   <span>·</span>
@@ -87,7 +87,7 @@ export default function ForumSidebar({ topics, compact = false }: ForumSidebarPr
         <div className="px-4 py-3 border-t border-border">
           <Link
             href="/forum/yeni"
-            className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium border border-erciyes-red/30 text-erciyes-red hover:bg-erciyes-red hover:text-white transition-all duration-200"
+            className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium border border-brand-primary/30 text-brand-primary hover:bg-brand-primary hover:text-white transition-all duration-200"
           >
             + Yeni Başlık Aç
           </Link>

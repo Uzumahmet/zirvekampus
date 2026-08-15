@@ -24,6 +24,7 @@ import {
   Redo,
 } from 'lucide-react';
 import { useEffect } from 'react';
+import { usePrompt } from '@/components/ui/prompt-modal';
 
 interface EditorTipTapProps {
   value: string;
@@ -43,7 +44,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: 'text-erciyes-red hover:underline cursor-pointer font-medium transition-colors',
+          class: 'text-brand-primary hover:underline cursor-pointer font-medium transition-colors',
         },
       }),
       Image.configure({
@@ -75,13 +76,20 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
     }
   }, [value, editor]);
 
+  const prompt = usePrompt();
+
   if (!editor) {
     return null;
   }
 
-  const setLink = () => {
+  const setLink = async () => {
     const previousUrl = editor.getAttributes('link').href;
-    const url = window.prompt('Bağlantı Adresi (URL) girin:', previousUrl);
+    const url = await prompt({
+      title: 'Bağlantı Ekle',
+      message: 'Bağlantı Adresi (URL) girin:',
+      defaultValue: previousUrl,
+      placeholder: 'https://example.com'
+    });
 
     if (url === null) {
       return;
@@ -101,8 +109,12 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
     editor.chain().focus().extendMarkRange('link').setLink({ href: formattedUrl }).run();
   };
 
-  const addImage = () => {
-    const url = window.prompt('Görsel Adresi (URL) girin:');
+  const addImage = async () => {
+    const url = await prompt({
+      title: 'Görsel Ekle',
+      message: 'Görsel Adresi (URL) girin:',
+      placeholder: 'https://example.com/resim.jpg'
+    });
     if (url) {
       editor.chain().focus().setImage({ src: url }).run();
     }
@@ -118,7 +130,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleBold().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('bold')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Kalın (Ctrl+B)"
@@ -132,7 +144,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleItalic().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('italic')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="İtalik (Ctrl+I)"
@@ -146,7 +158,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('underline')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Altı Çizili (Ctrl+U)"
@@ -160,7 +172,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleStrike().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('strike')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Üstü Çizili"
@@ -176,7 +188,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('heading', { level: 2 })
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Büyük Başlık (H2)"
@@ -190,7 +202,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('heading', { level: 3 })
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Alt Başlık (H3)"
@@ -206,7 +218,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('bulletList')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Sırasız Liste"
@@ -220,7 +232,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('orderedList')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Sıralı Liste"
@@ -236,7 +248,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleCodeBlock().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('codeBlock')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Kod Bloğu"
@@ -250,7 +262,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('blockquote')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Alıntı (Blockquote)"
@@ -266,7 +278,7 @@ export default function EditorTipTap({ value, onChange, placeholder = 'İçeriğ
           onClick={setLink}
           className={`p-2 rounded-lg transition-colors ${
             editor.isActive('link')
-              ? 'bg-erciyes-red/10 text-erciyes-red'
+              ? 'bg-brand-primary/10 text-brand-primary'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
           title="Bağlantı Ekle"

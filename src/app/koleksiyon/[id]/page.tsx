@@ -13,10 +13,10 @@ interface Props {
 // Koleksiyon detay verisini çeken sunucu taraflı fonksiyon
 async function getCollectionData(id: string) {
   const { data: col } = await supabaseAdmin
-    .from('koleksiyonlar')
+    .from('collections')
     .select(`
       *,
-      creator:kullanicilar!koleksiyonlar_user_id_fkey(username, display_name, avatar_url)
+      creator:users!collections_user_id_fkey(username, display_name, avatar_url)
     `)
     .eq('id', id)
     .single();
@@ -27,7 +27,7 @@ async function getCollectionData(id: string) {
   if (!col.is_public) return null;
 
   const { data: ogeler } = await supabaseAdmin
-    .from('koleksiyon_ogeleri')
+    .from('collection_items')
     .select('*')
     .eq('koleksiyon_id', id);
 
@@ -36,20 +36,20 @@ async function getCollectionData(id: string) {
     for (const oge of ogeler) {
       if (oge.oge_tipi === 'article') {
         const { data: art } = await supabaseAdmin
-          .from('makaleler')
+          .from('articles')
           .select(`
             id, title, slug, excerpt, cover_image, views_count, created_at,
-            author:kullanicilar!makaleler_author_id_fkey(display_name, username)
+            author:users!articles_author_id_fkey(display_name, username)
           `)
           .eq('id', oge.oge_id)
           .single();
         if (art) items.push({ ...oge, details: art });
       } else {
         const { data: frm } = await supabaseAdmin
-          .from('forum_basliklari')
+          .from('forum_threads')
           .select(`
             id, title, slug, created_at,
-            creator:kullanicilar!forum_basliklari_created_by_fkey(display_name, username)
+            creator:users!forum_threads_author_id_fkey(display_name, username)
           `)
           .eq('id', oge.oge_id)
           .single();
@@ -69,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const creatorName = collection.creator?.display_name ?? collection.creator?.username ?? 'Bir Kullanıcı';
   const title = `${collection.name} | ${creatorName} Koleksiyonu`;
   const description = collection.description ?? `${creatorName} tarafından oluşturulmuş makale ve forum konuları arşivi.`;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://erciyeskampus.com';
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://ideora.com.tr').replace(/\/$/, '');
 
   return {
     title,
@@ -79,7 +79,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       url: `${appUrl}/koleksiyon/${collection.id}`,
       type: 'website',
-      siteName: 'Erciyes Kampüs',
+      siteName: 'ideora',
     },
     twitter: {
       card: 'summary_large_image',
@@ -101,7 +101,7 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
 
   const { collection, ogeler } = data;
   const creatorName = collection.creator?.display_name ?? collection.creator?.username ?? 'Anonim';
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://erciyeskampus.com';
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://ideora.com.tr').replace(/\/$/, '');
 
   // Google botlar için JSON-LD Yapısal Veri (CollectionPage / ItemList şeması)
   const jsonLd = {
@@ -118,7 +118,7 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: ogeler.length,
-      itemListElement: ogeler.map((oge: any, index: number) => ({
+      itemListElement: ogeler.map((oge: Record<string, any>, index: number) => ({
         '@type': 'ListItem',
         position: index + 1,
         url: oge.oge_tipi === 'article' 
@@ -140,7 +140,7 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
         {/* Geri Dön */}
         <Link
           href={`/${collection.creator?.username}`}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-erciyes-red transition-colors group"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-brand-primary transition-colors group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           {creatorName} Profiline Dön
@@ -148,11 +148,11 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
 
         {/* Koleksiyon Üst Bilgisi */}
         <div className="p-6 sm:p-8 bg-card border border-border rounded-2xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-erciyes-red to-erciyes-gold" />
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-primary to-brand-accent" />
           
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-erciyes-red">
+              <div className="flex items-center gap-2 text-brand-primary">
                 <FolderHeart className="w-5 h-5" />
                 <span className="text-xs font-bold uppercase tracking-widest">Kullanıcı Koleksiyonu</span>
               </div>
@@ -178,13 +178,13 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
                   className="rounded-full"
                 />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-erciyes-red/10 flex items-center justify-center border border-border">
-                  <User className="w-4 h-4 text-erciyes-red" />
+                <div className="w-9 h-9 rounded-full bg-brand-primary/10 flex items-center justify-center border border-border">
+                  <User className="w-4 h-4 text-brand-primary" />
                 </div>
               )}
               <div className="text-left">
                 <span className="block text-xs text-muted-foreground leading-none">Oluşturan:</span>
-                <span className="text-xs font-bold text-foreground hover:text-erciyes-red transition-colors">
+                <span className="text-xs font-bold text-foreground hover:text-brand-primary transition-colors">
                   {creatorName}
                 </span>
               </div>
@@ -208,17 +208,17 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
             </p>
           ) : (
             <div className="space-y-3">
-              {ogeler.map((oge: any) => {
+              {ogeler.map((oge: Record<string, any>) => {
                 const isArticle = oge.oge_tipi === 'article';
                 return (
                   <Link
                     key={oge.oge_id}
                     href={isArticle ? `/makale/${oge.details.slug}` : `/forum/${oge.details.slug}`}
-                    className="flex items-center justify-between p-5 bg-card border border-border rounded-xl hover:border-erciyes-red/30 transition-all duration-200 group"
+                    className="flex items-center justify-between p-5 bg-card border border-border rounded-xl hover:border-brand-primary/30 transition-all duration-200 group"
                   >
                     <div className="flex items-center gap-4 min-w-0">
                       <div className={`p-2.5 rounded-lg flex-shrink-0 ${
-                        isArticle ? 'bg-erciyes-red/10 text-erciyes-red' : 'bg-blue-500/10 text-blue-400'
+                        isArticle ? 'bg-brand-primary/10 text-brand-primary' : 'bg-blue-500/10 text-blue-400'
                       }`}>
                         {isArticle ? <BookOpen className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
                       </div>
@@ -226,7 +226,7 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                           {isArticle ? 'Makale' : 'Forum Konusu'}
                         </span>
-                        <h3 className="font-bold text-sm sm:text-base text-foreground group-hover:text-erciyes-red transition-colors truncate mt-0.5 leading-snug">
+                        <h3 className="font-bold text-sm sm:text-base text-foreground group-hover:text-brand-primary transition-colors truncate mt-0.5 leading-snug">
                           {oge.details.title}
                         </h3>
                       </div>

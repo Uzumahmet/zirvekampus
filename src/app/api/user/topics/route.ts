@@ -35,17 +35,17 @@ export async function POST(request: Request) {
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '');
 
-    // 1. Konunun var olup olmadığını kontrol et
+    // 1. Etiketin var olup olmadığını kontrol et
     let { data: existingTopic } = await supabaseAdmin
-      .from('konular')
+      .from('topics')
       .select('*')
       .eq('name', cleanName)
       .maybeSingle();
 
     if (!existingTopic) {
-      // 2. Yeni konu oluştur
+      // 2. Yeni etiket oluştur
       const { data: newTopic, error: createError } = await supabaseAdmin
-        .from('konular')
+        .from('topics')
         .insert({
           name: cleanName,
           slug: slug || `topic-${Date.now()}`
@@ -62,10 +62,10 @@ export async function POST(request: Request) {
 
     // 3. Kullanıcıya etiket olarak ata
     const { error: mapError } = await supabaseAdmin
-      .from('yazar_konulari')
+      .from('author_topics')
       .insert({
-        yazar_id: userId,
-        konu_id: existingTopic.id
+        author_id: userId,
+        topic_id: existingTopic.id
       });
 
     return NextResponse.json({ success: true, topic: existingTopic });
@@ -94,10 +94,10 @@ export async function DELETE(request: Request) {
     }
 
     const { error } = await supabaseAdmin
-      .from('yazar_konulari')
+      .from('author_topics')
       .delete()
-      .eq('yazar_id', userId)
-      .eq('konu_id', parseInt(topicId));
+      .eq('author_id', userId)
+      .eq('topic_id', parseInt(topicId));
 
     if (error) {
       return NextResponse.json({ error: 'Etiket kaldırılamadı' }, { status: 500 });

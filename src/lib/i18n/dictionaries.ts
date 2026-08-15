@@ -2,6 +2,12 @@ export type Language = 'tr' | 'en' | 'fr' | 'ru';
 
 export const DICTIONARIES = {
   tr: {
+    brand: {
+      name: 'ideora',
+      slogan: 'Kampüsün Dijital Buluşma Noktası',
+      description: 'ideora, Erciyes Üniversitesi öğrencileri için; sosyal akış, profesyonel profil, akademik blog, kampüs forumu, kısa video ve kulüp yönetimini tek çatı altında buluşturan hibrit bir dijital kampüs platformudur.',
+      shortDescription: 'Erciyes Üniversitesi Sosyal & Akademik Kampüs Platformu',
+    },
     nav: {
       home: 'Anasayfa',
       projects: 'Projeler',
@@ -15,6 +21,7 @@ export const DICTIONARIES = {
       settings: 'Ayarlar',
       authorPanel: 'Yazar Paneli',
       adminPanel: 'Admin Paneli',
+      editorPanel: 'Editör Paneli',
       search: 'Ara...',
     },
     home: {
@@ -34,7 +41,7 @@ export const DICTIONARIES = {
     },
     projects: {
       title: 'Öğrenci Projeleri',
-      subtitle: 'Erciyes Üniversitesi öğrencilerinin geliştirdiği projeleri keşfedin, yorum yapın ve beğenin.',
+      subtitle: 'Öğrencilerin geliştirdiği projeleri keşfedin, yorum yapın ve beğenin.',
       newProject: 'Proje Paylaş',
       shareTitle: 'Yeni Proje Paylaş',
       projectTitle: 'Proje Başlığı',
@@ -50,6 +57,22 @@ export const DICTIONARIES = {
       like: 'Beğen',
       liked: 'Beğenildi',
       views: 'görüntülenme',
+      githubUrl: 'GitHub Deposu',
+      figmaUrl: 'Figma Tasarımı',
+      demoUrl: 'Canlı Demo',
+      status: 'Proje Durumu',
+      techStack: 'Kullanılan Teknolojiler (Örn: React, Node.js)',
+      contributors: 'Katkıda Bulunanlar (Kullanıcı Adı)',
+      timeline: 'Geliştirme Akışı',
+      generalStructure: 'Genel Yapı',
+      yapanKisiler: 'Katkıda Bulunanlar',
+      shareUpdate: 'Yeni Güncelleme Paylaş',
+      updateTitle: 'Güncelleme Başlığı',
+      updateContent: 'Güncelleme Detayları...',
+      statusPlanning: 'Planlanıyor',
+      statusInProgress: 'Devam Ediyor',
+      statusCompleted: 'Tamamlandı',
+      statusArchived: 'Arşivlendi',
     },
     settings: {
       title: 'Hesap Ayarları',
@@ -68,7 +91,7 @@ export const DICTIONARIES = {
     },
     explore: {
       title: 'Keşfet',
-      subtitle: 'Erciyes Üniversitesi topluluğundaki öğrencileri, projeleri ve yazıları keşfedin.',
+      subtitle: 'Topluluktaki öğrencileri, projeleri ve yazıları keşfedin.',
       searchPlaceholder: 'Kişi, proje veya makale ara...',
       allFaculties: 'Tüm Fakülteler',
       activeUsers: 'aktif kişi',
@@ -85,6 +108,12 @@ export const DICTIONARIES = {
     }
   },
   en: {
+    brand: {
+      name: 'ideora',
+      slogan: 'The Digital Meeting Point of Campus',
+      description: 'ideora is a digital campus platform for Erciyes University students, combining social feed, professional profiles, academic blog, campus forum, short video sharing, and club management under one roof.',
+      shortDescription: 'Social & Academic Campus Platform for Erciyes University',
+    },
     nav: {
       home: 'Home',
       projects: 'Projects',
@@ -98,6 +127,7 @@ export const DICTIONARIES = {
       settings: 'Settings',
       authorPanel: 'Author Panel',
       adminPanel: 'Admin Panel',
+      editorPanel: 'Editor Panel',
       search: 'Search...',
     },
     home: {
@@ -117,7 +147,7 @@ export const DICTIONARIES = {
     },
     projects: {
       title: 'Student Projects',
-      subtitle: 'Explore, comment on, and like projects developed by Erciyes University students.',
+      subtitle: 'Explore, comment on, and like projects developed by students.',
       newProject: 'Share Project',
       shareTitle: 'Share New Project',
       projectTitle: 'Project Title',
@@ -133,6 +163,22 @@ export const DICTIONARIES = {
       like: 'Like',
       liked: 'Liked',
       views: 'views',
+      githubUrl: 'GitHub Repository',
+      figmaUrl: 'Figma Design',
+      demoUrl: 'Live Demo',
+      status: 'Project Status',
+      techStack: 'Tech Stack (e.g. React, Node.js)',
+      contributors: 'Contributors (Username)',
+      timeline: 'Timeline Feed',
+      generalStructure: 'General Info',
+      yapanKisiler: 'Contributors',
+      shareUpdate: 'Share an Update',
+      updateTitle: 'Update Title',
+      updateContent: 'Update Details...',
+      statusPlanning: 'Planning',
+      statusInProgress: 'In Progress',
+      statusCompleted: 'Completed',
+      statusArchived: 'Archived',
     },
     settings: {
       title: 'Account Settings',
@@ -151,7 +197,7 @@ export const DICTIONARIES = {
     },
     explore: {
       title: 'Explore',
-      subtitle: 'Discover students, projects, and articles in the Erciyes University community.',
+      subtitle: 'Discover students, projects, and articles in the community.',
       searchPlaceholder: 'Search people, projects, or articles...',
       allFaculties: 'All Faculties',
       activeUsers: 'active users',
@@ -168,6 +214,12 @@ export const DICTIONARIES = {
     }
   },
   fr: {
+    brand: {
+      name: 'ideora',
+      slogan: 'Le Point de Rencontre Numérique du Campus',
+      description: 'ideora est une plateforme numérique de campus pour les étudiants de l\'Université Erciyes, réunissant fil d\'actualité, profil professionnel, blog académique, forum du campus, courtes vidéos et gestion de clubs.',
+      shortDescription: 'Plateforme Sociale et Académique du Campus Erciyes',
+    },
     nav: {
       home: 'Accueil',
       projects: 'Projets',
@@ -181,6 +233,7 @@ export const DICTIONARIES = {
       settings: 'Paramètres',
       authorPanel: 'Panneau Auteur',
       adminPanel: 'Panneau Admin',
+      editorPanel: 'Panneau Éditeur',
       search: 'Rechercher...',
     },
     home: {
@@ -200,7 +253,7 @@ export const DICTIONARIES = {
     },
     projects: {
       title: 'Projets des Étudiants',
-      subtitle: 'Explorez, commentez et aimez les projets développés par les étudiants de l\'Université d\'Erciyes.',
+      subtitle: 'Explorez, commentez et aimez les projets développés par les étudiants.',
       newProject: 'Partager un Projet',
       shareTitle: 'Partager un Nouveau Projet',
       projectTitle: 'Titre du Projet',
@@ -234,7 +287,7 @@ export const DICTIONARIES = {
     },
     explore: {
       title: 'Explorer',
-      subtitle: 'Découvrez des étudiants, des projets et des articles de la communauté de l\'Université d\'Erciyes.',
+      subtitle: 'Découvrez des étudiants, des projets et des articles de la communauté.',
       searchPlaceholder: 'Rechercher des personnes, des projets ou des articles...',
       allFaculties: 'Toutes les Facultés',
       activeUsers: 'utilisateurs actifs',
@@ -251,6 +304,12 @@ export const DICTIONARIES = {
     }
   },
   ru: {
+    brand: {
+      name: 'ideora',
+      slogan: 'Цифровая Точка Встречи Кампуса',
+      description: 'ideora — цифровая платформа кампуса для студентов Университета Эрджиес, объединяющая социальную ленту, профессиональный профиль, академический блог, форум кампуса, короткие видео и управление клубами.',
+      shortDescription: 'Социальная и академическая платформа Университета Эрджиес',
+    },
     nav: {
       home: 'Главная',
       projects: 'Проекты',
@@ -264,6 +323,7 @@ export const DICTIONARIES = {
       settings: 'Настройки',
       authorPanel: 'Панель Автора',
       adminPanel: 'Панель Админа',
+      editorPanel: 'Панель Редактора',
       search: 'Поиск...',
     },
     home: {
@@ -283,7 +343,7 @@ export const DICTIONARIES = {
     },
     projects: {
       title: 'Студенческие Проекты',
-      subtitle: 'Изучайте, комментируйте и оценивайте проекты студентов Университета Эрджиес.',
+      subtitle: 'Изучайте, комментируйте и оценивайте проекты студентов.',
       newProject: 'Поделиться Проектом',
       shareTitle: 'Поделиться Новым Проектом',
       projectTitle: 'Название Проекта',
@@ -317,7 +377,7 @@ export const DICTIONARIES = {
     },
     explore: {
       title: 'Обзор',
-      subtitle: 'Открывайте для себя студентов, проекты и статьи в сообществе Университета Эрджиес.',
+      subtitle: 'Открывайте для себя студентов, проекты и статьи в сообществе.',
       searchPlaceholder: 'Поиск людей, проектов или статей...',
       allFaculties: 'Все Факультеты',
       activeUsers: 'активных пользователей',

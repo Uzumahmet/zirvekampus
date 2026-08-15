@@ -37,7 +37,9 @@ export default function YeniBaslikPage() {
     setError('');
     startTransition(async () => {
       try {
-        const idToken = await firebaseUser!.idToken;
+        const idToken = typeof (firebaseUser as any)?.getIdToken === 'function'
+          ? await (firebaseUser as any).getIdToken()
+          : (firebaseUser as any)?.idToken;
         const res = await fetch('/api/forum/create', {
           method: 'POST',
           headers: {
@@ -49,7 +51,12 @@ export default function YeniBaslikPage() {
 
         if (res.ok) {
           const data = await res.json();
-          router.push(`/forum/${data.slug}`);
+          const target = data.slug || data.id;
+          if (target) {
+            router.push(`/forum/${target}`);
+          } else {
+            router.push('/forum');
+          }
         } else {
           const data = await res.json();
           setError(data.error || 'Konu oluşturulurken bir hata oluştu.');
@@ -64,7 +71,7 @@ export default function YeniBaslikPage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-erciyes-red" />
+          <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
           <p className="text-sm text-muted-foreground font-semibold">Oturum kontrol ediliyor...</p>
         </div>
       </div>
@@ -76,7 +83,7 @@ export default function YeniBaslikPage() {
       {/* Geri Dön */}
       <Link
         href="/forum"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-erciyes-red transition-colors mb-8 group"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-brand-primary transition-colors mb-8 group"
       >
         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
         Foruma Dön
@@ -84,8 +91,8 @@ export default function YeniBaslikPage() {
 
       {/* Başlık */}
       <div className="mb-8">
-        <div className="inline-flex p-3 rounded-2xl bg-erciyes-red/10 border border-erciyes-red/20 mb-3">
-          <MessageSquarePlus className="w-6 h-6 text-erciyes-red" />
+        <div className="inline-flex p-3 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 mb-3">
+          <MessageSquarePlus className="w-6 h-6 text-brand-primary" />
         </div>
         <h1 className="text-3xl font-black tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
           Yeni Forum Başlığı Aç
@@ -115,7 +122,7 @@ export default function YeniBaslikPage() {
             placeholder="Başlığınızı kısa ve net şekilde yazın..."
             required
             maxLength={100}
-            className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-erciyes-red transition-all"
+            className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-brand-primary transition-all"
           />
           <span className="text-[10px] text-muted-foreground block text-right">
             {title.length}/100 karakter
@@ -133,7 +140,7 @@ export default function YeniBaslikPage() {
             placeholder="Tartışma konusunu detaylandırın. Sorunuzu veya görüşlerinizi buraya yazın..."
             required
             rows={8}
-            className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-erciyes-red transition-all resize-none"
+            className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-brand-primary transition-all resize-none"
           />
         </div>
 
@@ -142,7 +149,7 @@ export default function YeniBaslikPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-erciyes-red text-white text-sm font-bold hover:bg-red-700 transition-colors disabled:opacity-60 shadow-lg"
+            className="flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-bold hover:bg-brand-primary-hover transition-colors disabled:opacity-60 shadow-lg"
           >
             {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             Başlığı Oluştur

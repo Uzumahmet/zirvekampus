@@ -12,7 +12,12 @@
       "firebase-debug.log",
       "*.bat",
       "*.sql",
-      "*.md"
+      "*.md",
+      "assest/**",
+      "_disabled/**",
+      "dev-tools/**",
+      "scripts/**",
+      "public/supabase_schema_extractor.html"
     ]
   },
   "storage": {

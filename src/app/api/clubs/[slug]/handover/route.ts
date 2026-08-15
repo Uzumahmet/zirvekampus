@@ -29,8 +29,8 @@ export async function GET(
       return NextResponse.json({ error: 'Kulüp bulunamadı' }, { status: 404 });
     }
 
-    // 1. Mevcut başkanın atama tarihine göre 1 yıl dolmuş mu kontrol edelim
-    const appointedDate = new Date(club.president_appointed_at);
+    // 1. Mevcut başkanın atama tarihine göre (veya kulüp kuruluş tarihine göre) 1 yıl dolmuş mu kontrol edelim
+    const appointedDate = new Date(club.created_at || new Date());
     const oneYearAgo = new Date();
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
     const isExpired = appointedDate <= oneYearAgo || !club.president_id;
@@ -78,8 +78,8 @@ export async function GET(
       approvals,
       my_approved: myApproved,
     });
-  } catch (err: any) {
-    console.error('[Handover GET] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Handover GET] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Yönetim devir bilgisi alınamadı' }, { status: 500 });
   }
 }
@@ -106,7 +106,7 @@ export async function POST(
     // 1. Kulübü bul
     const { data: club, error: clubErr } = await supabaseAdmin
       .from('clubs')
-      .select('id, president_id, president_appointed_at')
+      .select('id, president_id, created_at')
       .eq('slug', slug)
       .single();
 
@@ -143,7 +143,7 @@ export async function POST(
       }
 
       // Mevcut başkanın 1 yıllık süresi dolmuş mu?
-      const appointedDate = new Date(club.president_appointed_at);
+      const appointedDate = new Date(club.created_at || new Date());
       const oneYearAgo = new Date();
       oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
       const isExpired = appointedDate <= oneYearAgo || !club.president_id;
@@ -233,6 +233,7 @@ export async function POST(
       }
 
       // Onayı kaydet
+      // Not: DB'de (handover_id, user_id) UNIQUE kısıtı gerekir
       const { error: approvalErr } = await supabaseAdmin
         .from('club_handover_approvals')
         .insert({
@@ -240,7 +241,15 @@ export async function POST(
           user_id: decoded.uid,
         });
 
-      if (approvalErr) throw approvalErr;
+      if (approvalErr) {
+        if (approvalErr.code === '23505') {
+          return NextResponse.json(
+            { error: 'Bu devir işlemi için zaten oy kullandınız.' },
+            { status: 400 }
+          );
+        }
+        throw approvalErr;
+      }
 
       // Toplam onay sayısını sorgula
       const { data: totalApprovals } = await supabaseAdmin
@@ -274,12 +283,11 @@ export async function POST(
           .eq('club_id', club.id)
           .eq('user_id', handover.candidate_id);
 
-        // 4. Kulübün president_id ve appointed_at alanlarını güncelle
+        // 4. Kulübün president_id alanını güncelle
         await supabaseAdmin
           .from('clubs')
           .update({
             president_id: handover.candidate_id,
-            president_appointed_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           })
           .eq('id', club.id);
@@ -298,8 +306,9 @@ export async function POST(
     }
 
     return NextResponse.json({ error: 'Geçersiz eylem' }, { status: 400 });
-  } catch (err: any) {
-    console.error('[Handover POST] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Handover POST] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Yönetim devir işlemi yapılamadı' }, { status: 500 });
   }
 }
+

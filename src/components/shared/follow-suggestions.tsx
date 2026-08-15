@@ -13,7 +13,7 @@ interface SuggestedUser {
   username: string;
   display_name: string | null;
   avatar_url: string | null;
-  fakulte: string | null;
+  faculty: string | null;
   follower_count: number;
 }
 
@@ -80,7 +80,7 @@ export default function FollowSuggestions() {
   if (loading) {
     return (
       <div className="p-6 bg-card border border-border rounded-2xl flex items-center justify-center min-h-[200px]">
-        <Loader2 className="w-6 h-6 animate-spin text-erciyes-red" />
+        <Loader2 className="w-6 h-6 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -92,7 +92,7 @@ export default function FollowSuggestions() {
   return (
     <div className="p-6 bg-card border border-border rounded-2xl">
       <div className="flex items-center gap-2 mb-4">
-        <Users className="w-4 h-4 text-erciyes-red" />
+        <Users className="w-4 h-4 text-brand-primary" />
         <h3 className="font-bold text-base text-foreground">
           {t('suggestions.title')}
         </h3>
@@ -118,6 +118,7 @@ export default function FollowSuggestions() {
                       src={user.avatar_url}
                       alt={shownName}
                       fill
+                      sizes="36px"
                       className="object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                   </div>
@@ -127,11 +128,11 @@ export default function FollowSuggestions() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="font-semibold text-foreground truncate group-hover:text-erciyes-red transition-colors leading-tight">
+                  <p className="font-semibold text-foreground truncate group-hover:text-brand-primary transition-colors leading-tight">
                     {shownName}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {user.fakulte ? user.fakulte : `@${user.username}`}
+                    {user.faculty ? user.faculty : `@${user.username}`}
                   </p>
                 </div>
               </Link>
@@ -143,7 +144,7 @@ export default function FollowSuggestions() {
                   'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all',
                   isFollowing
                     ? 'bg-secondary text-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/20 border border-border'
-                    : 'bg-erciyes-red text-white hover:bg-red-800 shadow-sm'
+                    : 'bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all shadow-sm'
                 )}
               >
                 {isFollowing ? (

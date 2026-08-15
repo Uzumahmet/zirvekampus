@@ -38,7 +38,7 @@ export default function OnboardingPage() {
   // Form Eyaletleri
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
-  const [fakulte, setFakulte] = useState('');
+  const [faculty, setFaculty] = useState('');
   const [seciliKonular, setSeciliKonular] = useState<number[]>([]);
   const [makaleBasligi, setMakaleBasligi] = useState('');
   const [makaleIcerigi, setMakaleIcerigi] = useState('');
@@ -58,19 +58,19 @@ export default function OnboardingPage() {
       router.replace('/giris-yap');
       return;
     }
-    const isYazar = dbUser.role === 'yazar';
+    const isYazar = dbUser.role === 'author';
     if (!isYazar) {
       router.replace('/');
       return;
     }
-    if (dbUser.onboarded) {
+    if (dbUser.is_onboarded) {
       router.replace('/');
       return;
     }
     // Başlangıç değerleri
     setDisplayName(dbUser.display_name ?? dbUser.username);
     setBio(dbUser.bio ?? '');
-    setFakulte(dbUser.fakulte ?? '');
+    setFaculty(dbUser.faculty ?? '');
   }, [dbUser, isAuthenticated, isLoading, router]);
 
   // Konuları veritabanından çek
@@ -87,14 +87,14 @@ export default function OnboardingPage() {
   if (isLoading || onboardingChecking()) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-erciyes-red" />
+        <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
       </div>
     );
   }
 
   function onboardingChecking() {
     if (!dbUser) return true;
-    return dbUser.onboarded;
+    return dbUser.is_onboarded;
   }
 
   const handleNextStep = () => {
@@ -103,7 +103,7 @@ export default function OnboardingPage() {
         setError('Lütfen görünen adınızı girin.');
         return;
       }
-      if (!fakulte) {
+      if (!faculty) {
         setError('Lütfen kayıtlı olduğunuz fakülteyi seçin.');
         return;
       }
@@ -157,12 +157,16 @@ export default function OnboardingPage() {
             makaleBasligi,
             makaleIcerigi,
             makaleKonuId,
-            fakulte,
+            faculty,
           }),
         });
 
         if (res.ok) {
-          // Sayfayı yenileyerek auth state'in güncellenmesini sağla ve yönlendir
+          // Önbelleği temizleyerek taze auth state ile yönlendir
+          try {
+            sessionStorage.removeItem('zk_dbuser_cache');
+            sessionStorage.removeItem('zk_splash_shown');
+          } catch {}
           window.location.href = '/';
         } else {
           const data = await res.json();
@@ -183,7 +187,7 @@ export default function OnboardingPage() {
       {/* Üst Kısım */}
       <div className="flex items-center justify-between border-b border-border/40 pb-6 relative z-10">
         <span className="text-2xl font-black" style={{ fontFamily: 'var(--font-display)' }}>
-          Erciyes<span className="text-erciyes-red">.</span>
+          Erciyes<span className="text-brand-primary">.</span>
         </span>
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest bg-secondary/50 px-3 py-1.5 rounded-full border border-border/60">
           Yazar Kurulumu — Adım {step} / 3
@@ -209,11 +213,11 @@ export default function OnboardingPage() {
               className="space-y-6"
             >
               <div className="space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-erciyes-red/10 border border-erciyes-red/20 flex items-center justify-center mb-2">
-                  <User className="w-6 h-6 text-erciyes-red" />
+                <div className="w-12 h-12 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center mb-2">
+                  <User className="w-6 h-6 text-brand-primary" />
                 </div>
                 <h2 className="text-3xl font-black tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
-                  Profilini <em className="text-erciyes-red not-italic" style={{ fontStyle: 'italic' }}>güncelle</em>
+                  Profilini <em className="text-brand-primary not-italic" style={{ fontStyle: 'italic' }}>güncelle</em>
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   Okuyucuların seni daha iyi tanıması için yazar profilini yapılandır.
@@ -230,7 +234,7 @@ export default function OnboardingPage() {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="Adınız Soyadınız"
-                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-erciyes-red transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-brand-primary transition-all"
                   />
                 </div>
 
@@ -244,7 +248,7 @@ export default function OnboardingPage() {
                     placeholder="Yazarlık alanlarınız, ilgi alanlarınız veya kendiniz hakkında kısa bir açıklama..."
                     rows={4}
                     maxLength={300}
-                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-erciyes-red resize-none transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-brand-primary resize-none transition-all"
                   />
                   <div className="text-right text-[10px] text-muted-foreground mt-1">
                     {bio.length}/300 karakter
@@ -256,9 +260,9 @@ export default function OnboardingPage() {
                     Kayıtlı Olduğunuz Fakülte (Zorunlu)
                   </label>
                   <select
-                    value={fakulte}
-                    onChange={(e) => setFakulte(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm text-foreground focus:outline-none focus:border-erciyes-red transition-all"
+                    value={faculty}
+                    onChange={(e) => setFaculty(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm text-foreground focus:outline-none focus:border-brand-primary transition-all"
                   >
                     <option value="">Fakülte Seçin...</option>
                     {ERU_FAKULTELERI.map((f) => (
@@ -272,7 +276,7 @@ export default function OnboardingPage() {
 
               <button
                 onClick={handleNextStep}
-                className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-erciyes-red text-white text-sm font-bold hover:bg-red-700 transition-colors ml-auto shadow-lg"
+                className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-bold hover:bg-brand-primary-hover transition-colors ml-auto shadow-lg"
               >
                 Konu Seçimine Geç <ArrowRight className="w-4 h-4" />
               </button>
@@ -289,11 +293,11 @@ export default function OnboardingPage() {
               className="space-y-6"
             >
               <div className="space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-erciyes-red/10 border border-erciyes-red/20 flex items-center justify-center mb-2">
-                  <BookOpen className="w-6 h-6 text-erciyes-red" />
+                <div className="w-12 h-12 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center mb-2">
+                  <BookOpen className="w-6 h-6 text-brand-primary" />
                 </div>
                 <h2 className="text-3xl font-black tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
-                  Yazacağın <em className="text-erciyes-red not-italic" style={{ fontStyle: 'italic' }}>konuları</em> seç
+                  Yazacağın <em className="text-brand-primary not-italic" style={{ fontStyle: 'italic' }}>konuları</em> seç
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   Hangi alanlarda makaleler yazacaksın? En az bir konu seçmelisin.
@@ -302,7 +306,7 @@ export default function OnboardingPage() {
 
               {konularLoading ? (
                 <div className="py-8 flex justify-center">
-                  <Loader2 className="w-6 h-6 animate-spin text-erciyes-red" />
+                  <Loader2 className="w-6 h-6 animate-spin text-brand-primary" />
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -315,12 +319,12 @@ export default function OnboardingPage() {
                         onClick={() => toggleKonu(konu.id)}
                         className={`flex items-center justify-between p-4 rounded-xl border text-left transition-all ${
                           isSelected
-                            ? 'bg-erciyes-red/10 border-erciyes-red text-foreground'
+                            ? 'bg-brand-primary/10 border-brand-primary text-foreground'
                             : 'bg-secondary/40 border-border/40 text-muted-foreground hover:border-border'
                         }`}
                       >
                         <span className="text-sm font-semibold">{konu.name}</span>
-                        {isSelected && <Check className="w-4 h-4 text-erciyes-red" />}
+                        {isSelected && <Check className="w-4 h-4 text-brand-primary" />}
                       </button>
                     );
                   })}
@@ -336,7 +340,7 @@ export default function OnboardingPage() {
                 </button>
                 <button
                   onClick={handleNextStep}
-                  className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-erciyes-red text-white text-sm font-bold hover:bg-red-700 transition-colors shadow-lg"
+                  className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-bold hover:bg-brand-primary-hover transition-colors shadow-lg"
                 >
                   İlk Yazını Yaz <ArrowRight className="w-4 h-4" />
                 </button>
@@ -354,11 +358,11 @@ export default function OnboardingPage() {
               className="space-y-6"
             >
               <div className="space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-erciyes-red/10 border border-erciyes-red/20 flex items-center justify-center mb-2">
-                  <PenSquare className="w-6 h-6 text-erciyes-red" />
+                <div className="w-12 h-12 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center mb-2">
+                  <PenSquare className="w-6 h-6 text-brand-primary" />
                 </div>
                 <h2 className="text-3xl font-black tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
-                  İlk taslak <em className="text-erciyes-red not-italic" style={{ fontStyle: 'italic' }}>yazını</em> oluştur
+                  İlk taslak <em className="text-brand-primary not-italic" style={{ fontStyle: 'italic' }}>yazını</em> oluştur
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   Profilinizi tamamlamak için ilk taslak yazınızı girmelisiniz. Bu yazı taslak olarak kaydedilecektir.
@@ -374,7 +378,7 @@ export default function OnboardingPage() {
                   <select
                     value={makaleKonuId || ''}
                     onChange={(e) => setMakaleKonuId(Number(e.target.value) || null)}
-                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm text-foreground focus:outline-none focus:border-erciyes-red transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm text-foreground focus:outline-none focus:border-brand-primary transition-all"
                   >
                     <option value="">Konu Seçin...</option>
                     {konular
@@ -397,7 +401,7 @@ export default function OnboardingPage() {
                     value={makaleBasligi}
                     onChange={(e) => setMakaleBasligi(e.target.value)}
                     placeholder="Makalenizin ilgi çekici başlığı..."
-                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-erciyes-red transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-brand-primary transition-all"
                   />
                 </div>
 
@@ -411,7 +415,7 @@ export default function OnboardingPage() {
                     onChange={(e) => setMakaleIcerigi(e.target.value)}
                     placeholder="İçeriğinizi yazmaya başlayın..."
                     rows={8}
-                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-erciyes-red transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-secondary border border-border/40 text-sm focus:outline-none focus:border-brand-primary transition-all"
                   />
                 </div>
               </div>
@@ -426,7 +430,7 @@ export default function OnboardingPage() {
                 <button
                   onClick={handleSubmit}
                   disabled={isPending}
-                  className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-erciyes-red text-white text-sm font-bold hover:bg-red-700 transition-colors disabled:opacity-60 shadow-lg"
+                  className="flex items-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-bold hover:bg-brand-primary-hover transition-colors disabled:opacity-60 shadow-lg"
                 >
                   {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                   Kurulumu Tamamla ve Başla →
@@ -439,7 +443,7 @@ export default function OnboardingPage() {
 
       {/* Alt Kısım */}
       <div className="text-center text-xs text-muted-foreground relative z-10 pt-6 border-t border-border/10">
-        Erciyes Kampüs yazar ilk kurulum rehberi. Herhangi bir sorunda editörlerimizle iletişime geçin.
+        ideora yazar ilk kurulum rehberi. Herhangi bir sorunda editörlerimizle iletişime geçin.
       </div>
     </div>
   );

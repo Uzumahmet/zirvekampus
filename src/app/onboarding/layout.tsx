@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Yazar Kurulumu | Erciyes Kampüs',
-  description: 'Erciyes Kampüs yazarları için ilk kurulum ve profil yapılandırma adımları.',
+  title: 'Yazar Kurulumu | ideora',
+  description: 'ideora yazarları için ilk kurulum ve profil yapılandırma adımları.',
 };
 
 /**

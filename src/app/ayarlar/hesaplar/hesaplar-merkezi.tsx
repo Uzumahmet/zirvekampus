@@ -11,27 +11,32 @@ import {
   deleteUser
 } from 'firebase/auth';
 import {
-  Loader2, KeyRound, UserMinus, UserPlus, Trash2, Key, AlertTriangle, Check, ShieldCheck, Mail, ShieldAlert
+  Loader2, KeyRound, UserMinus, UserPlus, Trash2, Key, AlertTriangle, Check, ShieldCheck, Mail, ShieldAlert, Smartphone
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useToast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/confirm-modal';
 
 interface Account {
   id: string;
   username: string;
   display_name: string | null;
   avatar_url: string | null;
-  role: string;
+  role?: string;
 }
 
 export default function HesaplarMerkezi() {
   const router = useRouter();
   const { firebaseUser, dbUser, isLoading, isAuthenticated } = useAuth();
   const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+  const confirm = useConfirm();
 
   // Bağlı hesaplar listesi
   const [linkedAccounts, setLinkedAccounts] = useState<Account[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(true);
+  const [savedLocalAccounts, setSavedLocalAccounts] = useState<Account[]>([]);
 
   // Şifre Formu Eyaletleri
   const [newPass, setNewPass] = useState('');
@@ -57,8 +62,41 @@ export default function HesaplarMerkezi() {
 
     if (isAuthenticated && firebaseUser) {
       fetchLinkedAccounts();
+      loadLocalAccounts();
     }
   }, [isLoading, isAuthenticated, firebaseUser, router]);
+
+  const loadLocalAccounts = () => {
+    try {
+      const stored = localStorage.getItem('zk_saved_accounts');
+      if (stored) {
+        setSavedLocalAccounts(JSON.parse(stored));
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleRemoveLocalAccount = async (acc: Account) => {
+    const ok = await confirm({
+      title: 'Hesabı Cihazdan Kaldır',
+      message: `@${acc.username} hesabını bu cihazdaki hızlı giriş listesinden kaldırmak istediğinize emin misiniz?`,
+      confirmText: 'Kaldır',
+      cancelText: 'İptal',
+      variant: 'danger',
+    });
+
+    if (!ok) return;
+
+    try {
+      const updated = savedLocalAccounts.filter((a) => a.id !== acc.id);
+      localStorage.setItem('zk_saved_accounts', JSON.stringify(updated));
+      setSavedLocalAccounts(updated);
+      toast('Hesap bu cihazdan kaldırıldı.', 'info');
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const fetchLinkedAccounts = async () => {
     try {
@@ -76,8 +114,12 @@ export default function HesaplarMerkezi() {
     }
   };
 
+  const [switchingUid, setSwitchingUid] = useState<string | null>(null);
+
   // Hesaplar Arası Şifresiz Hızlı Geçiş
   const handleSwitchAccount = async (targetUid: string) => {
+    setSwitchingUid(targetUid);
+    toast('Hesaplar değiştiriliyor...', 'info', 5000);
     startTransition(async () => {
       try {
         const res = await fetch('/api/auth/switch', {
@@ -91,18 +133,25 @@ export default function HesaplarMerkezi() {
 
         const json = await res.json();
         if (!res.ok) {
-          alert(json.error || 'Hesap değiştirilemedi.');
+          toast(json.error || 'Hesap değiştirilemedi.', 'error');
+          setSwitchingUid(null);
           return;
         }
 
-        // Custom Token ile Firebase'de oturum aç
+        // Custom Token ile Firebase'de oturum açmadan önce önbelleği temizle
+        try {
+          sessionStorage.removeItem('zk_dbuser_cache');
+          sessionStorage.removeItem('zk_splash_shown');
+        } catch {}
+
         await signInWithCustomToken(auth, json.customToken);
         
         // Başarıyla oturum değişti, anasayfaya yönlendir ve yenile
         window.location.href = '/';
       } catch (err) {
         console.error(err);
-        alert('Hesap değiştirilirken bir hata oluştu.');
+        toast('Hesap değiştirilirken bir hata oluştu.', 'error');
+        setSwitchingUid(null);
       }
     });
   };
@@ -150,7 +199,14 @@ export default function HesaplarMerkezi() {
 
   // Hesap Bağlantısını Kesme (Unlink)
   const handleUnlinkAccount = async (targetUid: string) => {
-    if (!confirm('Bu hesabın bağlantısını kesmek istediğinize emin misiniz? Hızlı geçiş listesinden çıkarılacaktır.')) return;
+    const confirmed = await confirm({
+      title: 'Hesap Bağlantısını Kes',
+      message: 'Bu hesabın bağlantısını kesmek istediğinize emin misiniz? Hızlı geçiş listesinden çıkarılacaktır.',
+      confirmText: 'Bağlantıyı Kes',
+      cancelText: 'Vazgeç',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch('/api/auth/link', {
@@ -167,12 +223,13 @@ export default function HesaplarMerkezi() {
 
       if (res.ok) {
         fetchLinkedAccounts(); // Listeyi yenile
+        toast('Hesap bağlantısı başarıyla kesildi.', 'success');
       } else {
         const json = await res.json();
-        alert(json.error || 'Bağlantı kesilemedi.');
+        toast(json.error || 'Bağlantı kesilemedi.', 'error');
       }
     } catch {
-      alert('İstek gönderilirken hata oluştu.');
+      toast('İstek gönderilirken hata oluştu.', 'error');
     }
   };
 
@@ -202,8 +259,8 @@ export default function HesaplarMerkezi() {
         } else {
           setPasswordStatus({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' });
         }
-      } catch (err: any) {
-        if (err.code === 'auth/requires-recent-login') {
+      } catch (err: unknown) {
+        if ((err as { code?: string }).code === 'auth/requires-recent-login') {
           setPasswordStatus({
             error: 'Güvenlik nedeniyle şifre değiştirmek için yakın zamanda giriş yapmış olmanız gerekir. Lütfen çıkış yapıp tekrar girin.',
           });
@@ -219,9 +276,9 @@ export default function HesaplarMerkezi() {
     if (!firebaseUser?.email) return;
     try {
       await sendPasswordResetEmail(auth, firebaseUser.email);
-      alert('Şifre sıfırlama e-postası başarıyla gönderildi.');
+      toast('Şifre sıfırlama e-postası başarıyla gönderildi.', 'success');
     } catch {
-      alert('Sıfırlama e-postası gönderilemedi.');
+      toast('Sıfırlama e-postası gönderilemedi.', 'error');
     }
   };
 
@@ -250,9 +307,9 @@ export default function HesaplarMerkezi() {
 
         // Anasayfaya at ve oturumu sonlandır
         window.location.href = '/';
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(err);
-        if (err.code === 'auth/requires-recent-login') {
+        if ((err as { code?: string }).code === 'auth/requires-recent-login') {
           setDeleteError(
             'Kritik güvenlik işlemi! Hesabınızı silebilmek için yakın zamanda tekrar giriş yapmış olmanız gerekir. Lütfen çıkış yapıp tekrar giriş yapın.'
           );
@@ -266,7 +323,7 @@ export default function HesaplarMerkezi() {
   if (isLoading || loadingAccounts) {
     return (
       <div className="py-20 flex justify-center items-center">
-        <Loader2 className="w-8 h-8 animate-spin text-erciyes-red" />
+        <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -281,7 +338,7 @@ export default function HesaplarMerkezi() {
           Hesaplar Merkezi
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          ZirveKampüs hesaplarınızı yönetin, şifrenizi güncelleyin ve hesaplar arası geçiş yapın.
+          ideora hesaplarınızı yönetin, şifrenizi güncelleyin ve hesaplar arası geçiş yapın.
         </p>
       </div>
 
@@ -303,7 +360,7 @@ export default function HesaplarMerkezi() {
             <div className="flex items-center gap-4">
               {dbUser?.avatar_url ? (
                 <div className="relative w-14 h-14 rounded-full overflow-hidden border border-border">
-                  <Image src={dbUser.avatar_url} alt={myDisplayName || 'Profil Resmi'} fill className="object-cover" />
+                  <Image src={dbUser.avatar_url} alt={myDisplayName || 'Profil Resmi'} fill sizes="56px" className="object-cover" />
                 </div>
               ) : (
                 <div className="w-14 h-14 rounded-full bg-secondary flex items-center justify-center text-lg font-bold text-muted-foreground border border-border">
@@ -342,7 +399,7 @@ export default function HesaplarMerkezi() {
                 <p className="text-xs text-muted-foreground">Kayıtlı başka bir bağlı hesabınız bulunmuyor.</p>
                 <Link
                   href="/giris-yap?redirect=/ayarlar/hesaplar"
-                  className="inline-block mt-3 text-xs text-erciyes-red hover:underline font-bold"
+                  className="inline-block mt-3 text-xs text-brand-primary hover:underline font-bold"
                 >
                   Aynı e-posta ile yeni bir hesap açın veya yeni hesap bağlayın.
                 </Link>
@@ -356,7 +413,7 @@ export default function HesaplarMerkezi() {
                       <div className="flex items-center gap-3">
                         {acc.avatar_url ? (
                           <div className="relative w-10 h-10 rounded-full overflow-hidden border border-border">
-                            <Image src={acc.avatar_url} alt={accDisplayName} fill className="object-cover" />
+                            <Image src={acc.avatar_url} alt={accDisplayName} fill sizes="40px" className="object-cover" />
                           </div>
                         ) : (
                           <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-muted-foreground border border-border">
@@ -372,10 +429,11 @@ export default function HesaplarMerkezi() {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleSwitchAccount(acc.id)}
-                          disabled={isPending}
-                          className="px-3.5 py-1.5 rounded-lg bg-erciyes-red hover:bg-red-800 text-white text-xs font-semibold transition-colors shadow-sm disabled:opacity-50"
+                          disabled={isPending || switchingUid === acc.id}
+                          className="px-3.5 py-1.5 rounded-lg bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-semibold transition-colors shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                         >
-                          Geçiş Yap
+                          {switchingUid === acc.id && <Loader2 className="w-3 h-3 animate-spin" />}
+                          {switchingUid === acc.id ? 'Geçiliyor...' : 'Geçiş Yap'}
                         </button>
                         <button
                           onClick={() => handleUnlinkAccount(acc.id)}
@@ -391,6 +449,73 @@ export default function HesaplarMerkezi() {
               </div>
             )}
           </div>
+
+          {/* Bu Cihazda Saklanan Kayıtlı Hesaplar (Instagram Tarzı Cihaz Önbelleği) */}
+          <div className="p-6 bg-card border border-border rounded-2xl">
+            <div className="flex justify-between items-center mb-4">
+              <div>
+                <h2 className="text-base font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-brand-primary" />
+                  Bu Cihazda Saklanan Hesaplar
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Bu tarayıcıya kaydettiğiniz hesaplar. Ortak cihazlarda kaldırmak için çöp kutusuna tıklayabilirsiniz.
+                </p>
+              </div>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-muted-foreground border border-border">
+                {savedLocalAccounts.filter((a) => a.id !== dbUser?.id).length} Hesap
+              </span>
+            </div>
+
+            {savedLocalAccounts.filter((a) => a.id !== dbUser?.id).length === 0 ? (
+              <div className="text-center py-6 border border-dashed border-border rounded-xl">
+                <p className="text-xs text-muted-foreground">Bu tarayıcıda saklanan başka kayıtlı hesap bulunmuyor.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border/60">
+                {savedLocalAccounts
+                  .filter((a) => a.id !== dbUser?.id)
+                  .map((acc) => {
+                    const accName = acc.display_name ?? acc.username;
+                    return (
+                      <div key={acc.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                        <div className="flex items-center gap-3">
+                          {acc.avatar_url ? (
+                            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-border">
+                              <Image src={acc.avatar_url} alt={accName} fill sizes="36px" className="object-cover" />
+                            </div>
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-muted-foreground border border-border">
+                              {accName.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <p className="text-xs font-bold text-foreground">@{acc.username}</p>
+                            <p className="text-[11px] text-muted-foreground">{accName}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => router.push('/giris-yap')}
+                            className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground text-xs font-semibold border border-border transition-colors"
+                          >
+                            Giriş Yap
+                          </button>
+                          <button
+                            onClick={() => handleRemoveLocalAccount(acc)}
+                            title="Bu cihazdan kaldır"
+                            className="p-1.5 rounded-lg border border-border hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* SAĞ KOLON: Güvenlik Ayarları (Şifre & Hesap Silme) */}
@@ -399,7 +524,7 @@ export default function HesaplarMerkezi() {
           {/* Şifre Yönetimi */}
           <div className="p-6 bg-card border border-border rounded-2xl">
             <h2 className="text-base font-bold mb-4 text-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4 text-erciyes-red" /> Şifre Yönetimi
+              <KeyRound className="w-4 h-4 text-brand-primary" /> Şifre Yönetimi
             </h2>
 
             {passwordStatus.success && (
@@ -422,7 +547,7 @@ export default function HesaplarMerkezi() {
                   onChange={(e) => setNewPass(e.target.value)}
                   placeholder="min. 6 karakter"
                   required
-                  className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red"
+                  className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary"
                 />
               </div>
               <div>
@@ -433,7 +558,7 @@ export default function HesaplarMerkezi() {
                   onChange={(e) => setConfirmPass(e.target.value)}
                   placeholder="şifrenizi doğrulayın"
                   required
-                  className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red"
+                  className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary"
                 />
               </div>
 
@@ -519,7 +644,7 @@ export default function HesaplarMerkezi() {
               <div>
                 <h3 className="font-bold text-lg text-foreground">Yeni Hesap Bağla</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Mevcut bir ZirveKampüs hesabınızın bilgilerini girerek bu hesaba bağlayın.
+                  Mevcut bir ideora hesabınızın bilgilerini girerek bu hesaba bağlayın.
                 </p>
               </div>
             </div>
@@ -546,7 +671,7 @@ export default function HesaplarMerkezi() {
                   onChange={(e) => setLinkUsername(e.target.value)}
                   placeholder="kullanıcı adı"
                   required
-                  className="w-full px-3 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red"
+                  className="w-full px-3 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary"
                 />
               </div>
               
@@ -560,7 +685,7 @@ export default function HesaplarMerkezi() {
                   onChange={(e) => setLinkPassword(e.target.value)}
                   placeholder="şifreniz"
                   required
-                  className="w-full px-3 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red"
+                  className="w-full px-3 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary"
                 />
               </div>
 
@@ -568,7 +693,7 @@ export default function HesaplarMerkezi() {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="flex-1 py-2.5 rounded-full bg-erciyes-red hover:bg-red-800 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-full bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5"
                 >
                   {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Hesapları Eşleştir

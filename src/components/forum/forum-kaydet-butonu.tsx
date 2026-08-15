@@ -64,7 +64,7 @@ export default function ForumKaydetButonu({ forumId }: ForumKaydetButonuProps) {
       disabled={isPending}
       className={cn(
         'flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-muted-foreground text-xs font-semibold hover:bg-secondary transition-colors',
-        isSaved && 'bg-erciyes-red/10 text-erciyes-red border-erciyes-red/30'
+        isSaved && 'bg-brand-primary/10 text-brand-primary border-brand-primary/30'
       )}
     >
       {isPending ? (

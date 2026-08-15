@@ -5,6 +5,7 @@ import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { extractBearerToken } from '@/lib/utils';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/clubs/[slug]/projects
@@ -37,8 +38,8 @@ export async function GET(
     if (projectsErr) throw projectsErr;
 
     return NextResponse.json({ projects });
-  } catch (err: any) {
-    console.error('[Club Projects GET] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Projects GET] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Projeler yüklenemedi' }, { status: 500 });
   }
 }
@@ -113,8 +114,8 @@ export async function POST(
     if (insertErr) throw insertErr;
 
     return NextResponse.json({ project: newProject });
-  } catch (err: any) {
-    console.error('[Club Projects POST] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Projects POST] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Proje eklenemedi' }, { status: 500 });
   }
 }
@@ -207,8 +208,8 @@ export async function PUT(
     if (updateErr) throw updateErr;
 
     return NextResponse.json({ project: updatedProject });
-  } catch (err: any) {
-    console.error('[Club Projects PUT] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Projects PUT] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Proje güncellenemedi' }, { status: 500 });
   }
 }
@@ -261,8 +262,8 @@ export async function DELETE(
     if (deleteErr) throw deleteErr;
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    console.error('[Club Projects DELETE] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Projects DELETE] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Proje silinemedi' }, { status: 500 });
   }
 }

@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS bildirim_okuma_durumu (
+  user_id TEXT PRIMARY KEY,
+  last_read_at TIMESTAMPTZ NOT NULL DEFAULT '1970-01-01T00:00:00Z'
+);
+
+ALTER TABLE bildirim_okuma_durumu ENABLE ROW LEVEL SECURITY;

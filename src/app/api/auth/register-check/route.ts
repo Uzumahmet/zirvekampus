@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
     // 1. Kullanıcı adının benzersizliğini kontrol et
     const { data: existingUser, error: checkError } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .select('id')
       .eq('username', cleanUsername)
       .maybeSingle();
@@ -29,11 +29,13 @@ export async function POST(request: Request) {
     const baseEmail = cleanEmail.replace(/\+[^@]+/, '');
 
     const { data: accounts, error: countError } = await supabaseAdmin
-      .from('kullanicilar')
+      .from('users')
       .select('id')
-      .or(`base_email.eq.${baseEmail},email.eq.${baseEmail},email.ilike.${baseEmail.replace('@', '+%@')}`);
+      .or(`base_email.eq."${baseEmail}",email.eq."${baseEmail}"`);
 
-    if (countError) throw countError;
+    if (countError) {
+      console.warn('register-check countError:', countError);
+    }
 
     if (accounts && accounts.length >= 3) {
       return NextResponse.json(

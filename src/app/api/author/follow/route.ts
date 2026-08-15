@@ -33,26 +33,26 @@ export async function POST(request: NextRequest) {
 
     // Mevcut takip kaydını kontrol et
     const { data: existingFollow } = await supabaseAdmin
-      .from('yazar_takip')
-      .select('takipci_id')
-      .eq('takipci_id', decoded.uid)
-      .eq('yazar_id', yazarId)
+      .from('user_follows')
+      .select('follower_id')
+      .eq('follower_id', decoded.uid)
+      .eq('author_id', yazarId)
       .single();
 
     if (existingFollow) {
       // Takibi bırak
       await supabaseAdmin
-        .from('yazar_takip')
+        .from('user_follows')
         .delete()
-        .eq('takipci_id', decoded.uid)
-        .eq('yazar_id', yazarId);
+        .eq('follower_id', decoded.uid)
+        .eq('author_id', yazarId);
 
       return NextResponse.json({ followed: false });
     } else {
       // Takip et
       await supabaseAdmin
-        .from('yazar_takip')
-        .insert({ takipci_id: decoded.uid, yazar_id: yazarId });
+        .from('user_follows')
+        .insert({ follower_id: decoded.uid, author_id: yazarId });
 
       return NextResponse.json({ followed: true });
     }

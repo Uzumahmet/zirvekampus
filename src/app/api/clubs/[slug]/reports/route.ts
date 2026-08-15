@@ -74,8 +74,8 @@ export async function POST(
       message: 'Şikayetiniz sistem yönetimine başarıyla iletildi. En kısa sürede incelenecektir.',
       violation,
     });
-  } catch (err: any) {
-    console.error('[Club Violation POST] Hata:', err.message || err);
+  } catch (err: unknown) {
+    console.error('[Club Violation POST] Hata:', (err as Error)?.message || err);
     return NextResponse.json({ error: 'Şikayet iletilemedi' }, { status: 500 });
   }
 }

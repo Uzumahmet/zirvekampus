@@ -3,6 +3,8 @@ import type { NextRequest } from 'next/server';
 import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { extractBearerToken } from '@/lib/utils';
+import { rateLimit } from '@/lib/rate-limit';
+import { deleteObjectFromR2 } from '@/lib/storage/r2';
 
 export const runtime = 'nodejs';
 
@@ -13,6 +15,16 @@ export const runtime = 'nodejs';
  * Body: { displayName?: string; bio?: string }
  */
 export async function POST(request: NextRequest) {
+  // Rate limiting: 5 istek / 1 dakika
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  const limitResult = await rateLimit(ip, 'user:update', 5, 60 * 1000);
+  if (!limitResult.success) {
+    return NextResponse.json(
+      { error: 'Çok fazla istek. Lütfen daha sonra tekrar deneyin.' },
+      { status: 429 }
+    );
+  }
+
   const token = extractBearerToken(request.headers.get('Authorization'));
   if (!token) {
     return NextResponse.json({ error: 'Yetkisiz' }, { status: 401 });
@@ -21,48 +33,66 @@ export async function POST(request: NextRequest) {
   try {
     const decoded = await verifyFirebaseToken(token);
     const body = await request.json();
-    const { displayName, bio, avatarUrl, username, fakulte, fakulteGizli, topics, allowMentions, schoolEmail, phoneNumber } = body as {
+    const { 
+      displayName, bio, avatarUrl, username, faculty, fakulteGizli, topics, allowMentions, schoolEmail, personalEmail, phoneNumber,
+      experiences, educations, certifications, languages, skills, sosyalBaglantilar
+    } = body as {
       displayName?: string;
       bio?: string;
       avatarUrl?: string;
       username?: string;
-      fakulte?: string;
+      faculty?: string;
       fakulteGizli?: boolean;
       topics?: number[];
       allowMentions?: boolean;
       schoolEmail?: string;
+      personalEmail?: string;
       phoneNumber?: string;
+      experiences?: unknown[];
+      educations?: unknown[];
+      certifications?: unknown[];
+      languages?: unknown[];
+      skills?: string[];
+      sosyalBaglantilar?: Record<string, string>;
     };
 
-    const updatePayload: Record<string, any> = {
+    const updatePayload: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
 
     if (typeof allowMentions === 'boolean') {
-      updatePayload['allow_mentions'] = allowMentions;
+      updatePayload['is_mention_allowed'] = allowMentions;
     }
 
     if (typeof schoolEmail === 'string') {
-      updatePayload['school_email'] = schoolEmail.trim().toLowerCase();
+      const cleanSchool = schoolEmail.trim().toLowerCase();
+      updatePayload['school_email'] = cleanSchool || null;
+    }
+
+    if (typeof personalEmail === 'string' && personalEmail.trim()) {
+      const cleanPersonal = personalEmail.trim().toLowerCase();
+      if (cleanPersonal.includes('@')) {
+        updatePayload['email'] = cleanPersonal;
+      }
     }
 
     if (typeof phoneNumber === 'string') {
       updatePayload['phone_number'] = phoneNumber.trim();
     }
 
-    if (typeof fakulte === 'string') {
-      const trimmedFakulte = fakulte.trim();
-      if (!trimmedFakulte) {
+    if (typeof faculty === 'string') {
+      const trimmedFaculty = faculty.trim();
+      if (!trimmedFaculty) {
         return NextResponse.json(
           { error: 'Fakülte bilgisi girmek zorunludur.' },
           { status: 400 }
         );
       }
-      updatePayload['fakulte'] = trimmedFakulte;
+      updatePayload['faculty'] = trimmedFaculty;
     }
 
     if (typeof fakulteGizli === 'boolean') {
-      updatePayload['fakulte_gizli'] = fakulteGizli;
+      updatePayload['is_faculty_hidden'] = fakulteGizli;
     }
 
     if (typeof username === 'string') {
@@ -85,7 +115,7 @@ export async function POST(request: NextRequest) {
 
       // Kullanıcı adının başka birisinde olup olmadığını kontrol et
       const { data: existingUser, error: checkError } = await supabaseAdmin
-        .from('kullanicilar')
+        .from('users')
         .select('id')
         .eq('username', cleanUsername)
         .neq('id', decoded.uid)
@@ -125,63 +155,77 @@ export async function POST(request: NextRequest) {
     }
 
     if (typeof avatarUrl === 'string') {
-      updatePayload['avatar_url'] = avatarUrl.trim();
+      const cleanAvatar = avatarUrl.trim();
+      updatePayload['avatar_url'] = cleanAvatar;
+
+      // Eski profil fotoğrafı varsa ve yenisi farklıysa Cloudflare R2'den eski görseli sil
+      const { data: existingUser } = await supabaseAdmin
+        .from('users')
+        .select('avatar_url')
+        .eq('id', decoded.uid)
+        .maybeSingle();
+
+      if (existingUser?.avatar_url && existingUser.avatar_url !== cleanAvatar) {
+        deleteObjectFromR2(existingUser.avatar_url).catch((err) => {
+          console.warn('[User Avatar Update] Old avatar R2 delete warning:', err);
+        });
+      }
     }
 
-    let queryResult;
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('kullanicilar')
-        .update(updatePayload)
-        .eq('id', decoded.uid)
-        .select('*')
-        .single();
-      
-      if (error) throw error;
-      queryResult = data;
-    } catch (err: any) {
-      if (
-        err.message?.includes('allow_mentions') || 
-        err.message?.includes('school_email') || 
-        err.message?.includes('phone_number') || 
-        err.code === '42703'
-      ) {
-        console.warn('[User Update] Eksik kolon hatası, veritabanı şeması güncel olmayabilir. Güvenli fallback modda deneniyor...');
-        delete updatePayload['allow_mentions'];
-        delete updatePayload['school_email'];
-        delete updatePayload['phone_number'];
-        const { data, error: retryError } = await supabaseAdmin
-          .from('kullanicilar')
-          .update(updatePayload)
-          .eq('id', decoded.uid)
-          .select('*')
-          .single();
-        if (retryError) throw retryError;
-        queryResult = data;
-      } else {
-        throw err;
-      }
+    // Profil JSONB bölümleri
+    if (Array.isArray(experiences)) {
+      updatePayload['experiences'] = experiences;
+    }
+    if (Array.isArray(educations)) {
+      updatePayload['educations'] = educations;
+    }
+    if (Array.isArray(certifications)) {
+      updatePayload['certifications'] = certifications;
+    }
+    if (Array.isArray(languages)) {
+      updatePayload['languages'] = languages;
+    }
+    if (Array.isArray(skills)) {
+      updatePayload['skills'] = skills;
+    }
+    if (sosyalBaglantilar && typeof sosyalBaglantilar === 'object') {
+      updatePayload['social_links'] = sosyalBaglantilar;
+    }
+
+    const { data: queryResult, error: updateError } = await supabaseAdmin
+      .from('users')
+      .update(updatePayload)
+      .eq('id', decoded.uid)
+      .select('*')
+      .single();
+
+    if (updateError) {
+      console.error('[User Update] Veritabanı güncelleme hatası:', updateError);
+      return NextResponse.json(
+        { error: `Profil güncellenemedi: ${updateError.message}` },
+        { status: 500 }
+      );
     }
 
     // Etiket/İlgi alanları (topics) güncelleniyor
     if (Array.isArray(topics)) {
       // 1. Önceki ilgi alanlarını temizle
       const { error: deleteErr } = await supabaseAdmin
-        .from('yazar_konulari')
+        .from('author_topics')
         .delete()
-        .eq('yazar_id', decoded.uid);
+        .eq('author_id', decoded.uid);
 
       if (deleteErr) throw deleteErr;
 
       // 2. Yeni ilgi alanlarını ekle
       if (topics.length > 0) {
         const insertRows = topics.map((topicId) => ({
-          yazar_id: decoded.uid,
-          konu_id: topicId,
+          author_id: decoded.uid,
+          topic_id: topicId,
         }));
 
         const { error: insertErr } = await supabaseAdmin
-          .from('yazar_konulari')
+          .from('author_topics')
           .insert(insertRows);
 
         if (insertErr) throw insertErr;

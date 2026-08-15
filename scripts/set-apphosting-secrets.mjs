@@ -36,6 +36,13 @@ const secrets = {
   'firebase-client-email': env.FIREBASE_CLIENT_EMAIL,
   'firebase-private-key': env.FIREBASE_PRIVATE_KEY,
   'gemini-api-key': env.GEMINI_API_KEY,
+  'cloudflare-r2-account-id': env.CLOUDFLARE_R2_ACCOUNT_ID,
+  'cloudflare-r2-access-key-id': env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+  'cloudflare-r2-secret-access-key': env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
+  'cloudflare-r2-bucket-name': env.CLOUDFLARE_R2_BUCKET_NAME,
+  'cloudflare-r2-public-url': env.CLOUDFLARE_R2_PUBLIC_URL,
+  'email-user': env.EMAIL_USER,
+  'email-pass': env.EMAIL_PASS,
 };
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-secrets-'));
@@ -51,7 +58,7 @@ try {
 
     console.log(`Setting secret: ${name}`);
     execSync(
-      `firebase apphosting:secrets:set ${name} --data-file ${JSON.stringify(file)} --project globalog2`,
+      `firebase apphosting:secrets:set ${name} --data-file ${JSON.stringify(file)} --project ideora-2026 --force`,
       { stdio: 'inherit' }
     );
   }
@@ -59,7 +66,7 @@ try {
   for (const name of Object.keys(secrets)) {
     console.log(`Granting access: ${name}`);
     execSync(
-      `firebase apphosting:secrets:grantaccess ${name} --backend erciyes-kampus --project globalog2`,
+      `firebase apphosting:secrets:grantaccess ${name} --backend erciyes-kampus --project ideora-2026`,
       { stdio: 'inherit' }
     );
   }

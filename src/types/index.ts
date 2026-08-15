@@ -4,70 +4,102 @@
  * Veritabanı tiplerine ek olarak UI, Auth ve yardımcı tipler burada tanımlanır.
  */
 
-import type { Database, UserRole } from './database.types';
+import type { Database, UserRole, AccountStatus, ArticleStatus, ApplicationStatus, Experience, Education, Certification, Language, SocialLinks } from './database.types';
 
 // ─── Tablo Satır Tipleri (Kısayol) ─────────────────────────────────────────
 
-export type Kullanici = Database['public']['Tables']['kullanicilar']['Row'];
-export type Konu = Database['public']['Tables']['konular']['Row'];
-export type Makale = Database['public']['Tables']['makaleler']['Row'];
-export type ForumBaslik = Database['public']['Tables']['forum_basliklari']['Row'];
-export type ForumEntry = Database['public']['Tables']['forum_entryleri']['Row'];
-export type YazarBasvuru = Database['public']['Tables']['yazar_basvurulari']['Row'];
-export type YazarTakip = Database['public']['Tables']['yazar_takip']['Row'];
-export type YazarBegeni = Database['public']['Tables']['yazar_begeni']['Row'];
-export type KaydedilenMakale = Database['public']['Tables']['kaydedilen_makaleler']['Row'];
-export type YazarKonu = Database['public']['Tables']['yazar_konulari']['Row'];
-export type Koleksiyon = Database['public']['Tables']['koleksiyonlar']['Row'];
-export type KoleksiyonOgesi = Database['public']['Tables']['koleksiyon_ogeleri']['Row'];
-export type KaydedilenForum = Database['public']['Tables']['kaydedilen_forumlar']['Row'];
+export type User = Database['public']['Tables']['users']['Row'];
+export type Kullanici = User; // Backward compatibility alias
 
-// ─── Birleşik (Join) Tipler ─────────────────────────────────────────────────
+export type Article = Database['public']['Tables']['articles']['Row'];
+export type Makale = Article;
 
-/** Makale kartında gösterilecek veriler (yazar bilgisi dahil) */
+export type ForumThread = Database['public']['Tables']['forum_threads']['Row'];
+export type ForumBaslik = ForumThread;
+
+export type ForumEntry = Database['public']['Tables']['forum_entries']['Row'];
+
+export type AuthorApplication = Database['public']['Tables']['author_applications']['Row'];
+export type YazarBasvuru = AuthorApplication;
+
+export type UserFollow = Database['public']['Tables']['user_follows']['Row'];
+export type YazarTakip = UserFollow;
+
+export type UserLike = Database['public']['Tables']['user_likes']['Row'];
+export type YazarBegeni = UserLike;
+
+export type SavedArticle = Database['public']['Tables']['saved_articles']['Row'];
+export type KaydedilenMakale = SavedArticle;
+
+export type Collection = Database['public']['Tables']['collections']['Row'];
+export type Koleksiyon = Collection;
+
+export type CollectionItem = Database['public']['Tables']['collection_items']['Row'];
+export type KoleksiyonOgesi = CollectionItem;
+
+export type SavedForumThread = Database['public']['Tables']['saved_forum_threads']['Row'];
+export type KaydedilenForum = SavedForumThread;
+
+export type SavedPost = Database['public']['Tables']['saved_posts']['Row'];
+export type KaydedilenGonderi = SavedPost;
+
+export type Report = Database['public']['Tables']['reports']['Row'];
+export type Sikayet = Report;
+
+export type Konu = { id: number; name: string; slug: string };
+export type Etiket = Konu;
+
+// ─── Birleşik (Join) Tipleri ─────────────────────────────────────────────────
+
 export type MakaleWithAuthor = Makale & {
-  author: Pick<Kullanici, 'username' | 'display_name' | 'avatar_url' | 'fakulte'> | null;
-  konular: Konu[];
+  author?: Pick<User, 'username' | 'display_name' | 'avatar_url' | 'faculty'> | null;
+  konular?: Konu[];
+  excerpt?: string | null;
+  cover_image?: string | null;
+  likes_count?: number;
 };
 
-/** Yazarlar listesi için genişletilmiş yazar profil tipi */
-export type YazarProfile = Kullanici & {
-  makale_sayisi: number;
-  takipci_sayisi: number;
-  begeni_sayisi: number;
-  toplam_okuma: number;
-  son_makale: Pick<Makale, 'title' | 'slug' | 'created_at'> | null;
+export type YazarProfile = User & {
+  fakulte?: string | null;
+  gonderi_sayisi?: number;
+  makale_sayisi?: number;
+  forum_sayisi?: number;
+  takipci_sayisi?: number;
+  begeni_sayisi?: number;
+  toplam_okuma?: number;
+  son_makale?: Pick<Makale, 'title' | 'slug' | 'created_at'> | null;
 };
 
-/** Forum başlığı + entry sayısı */
 export type ForumBaslikWithCount = ForumBaslik & {
-  entry_count: number;
-  creator: Pick<Kullanici, 'username' | 'display_name'> | null;
+  entry_count?: number;
+  creator?: Pick<User, 'username' | 'display_name'> | null;
 };
 
-/** Forum entry + yazar bilgisi */
 export type ForumEntryWithAuthor = ForumEntry & {
-  author: Pick<Kullanici, 'username' | 'display_name' | 'avatar_url'> | null;
+  author?: Pick<User, 'id' | 'username' | 'display_name' | 'avatar_url' | 'role'> | null;
+  is_anonymous?: boolean;
+  likes_count?: number;
+  is_liked?: boolean;
 };
 
 // ─── Auth Tipleri ────────────────────────────────────────────────────────────
 
-/** Uygulama genelinde kullanılan auth context tipi */
 export type AuthUser = {
   uid: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
-  /** Firebase ID Token — API isteklerinde kullanılır */
   idToken: string;
 };
 
-/** Veritabanındaki kullanıcı profilini içeren tam auth durumu */
 export type AuthState = {
   firebaseUser: AuthUser | null;
-  dbUser: (Kullanici & { topics?: number[]; allow_mentions?: boolean }) | null;
+  dbUser: (User & { topics?: number[]; is_mention_allowed?: boolean; onboarded?: boolean; fakulte?: string | null }) | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  clearAuthCache?: () => void;
+  signOutUser?: () => Promise<void>;
+  updateDbUser?: (updatedFields: Record<string, unknown>) => void;
 };
 
 // ─── Omni-Search Tipleri ─────────────────────────────────────────────────────
@@ -104,43 +136,65 @@ export type ApiResponse<T> = ApiSuccess<T> | ApiError;
 
 // ─── Rol Yetki Kontrolü ──────────────────────────────────────────────────────
 
-/** Rol hiyerarşisi (soldan sağa artan yetki seviyesi) */
 export const ROLE_HIERARCHY: Record<UserRole, number> = {
-  anonim: 0,
-  kullanici: 1,
-  yazar: 2,
+  anonymous: 0,
+  user: 1,
+  author: 2,
   editor: 3,
   admin: 4,
 };
 
-/**
- * Kullanıcının belirtilen minimum role sahip olup olmadığını kontrol eder.
- * @example hasMinimumRole('yazar', 'editor') → false
- * @example hasMinimumRole('admin', 'editor') → true
- */
 export function hasMinimumRole(userRole: UserRole, requiredRole: UserRole): boolean {
-  return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole];
+  return (ROLE_HIERARCHY[userRole] ?? 0) >= (ROLE_HIERARCHY[requiredRole] ?? 0);
 }
 
 // ─── Proje Tipleri ────────────────────────────────────────────────────────────
+
+export type ProjeStatus = 'planning' | 'in_progress' | 'completed' | 'archived';
+
+export type ProjeDocument = {
+  id: string;
+  name: string;
+  url: string;
+  file_type: 'pdf' | 'word' | 'presentation' | 'other';
+  size_bytes?: number;
+  uploaded_at: string;
+};
 
 export type Proje = {
   id: string;
   title: string;
   description: string;
   image_urls: string[];
+  cover_image_url?: string | null;
+  banner_image_url?: string | null;
   author_id: string;
-  fakulte: string | null;
+  faculty?: string | null;
+  fakulte?: string | null;
   views_count: number;
   likes_count: number;
+  github_url: string | null;
+  figma_url: string | null;
+  demo_url: string | null;
+  presentation_url?: string | null;
+  document_files?: ProjeDocument[];
+  progress_percentage?: number;
+  target_goals?: string[];
+  status: ProjeStatus;
+  tech_stack: string[];
+  contributors?: string[];
+  mentions?: string[];
+  tags?: string[];
   created_at: string;
   updated_at: string;
 };
 
 export type ProjeWithAuthor = Proje & {
-  author: Pick<Kullanici, 'username' | 'display_name' | 'avatar_url' | 'fakulte'> | null;
+  author?: Pick<User, 'username' | 'display_name' | 'avatar_url' | 'faculty'> | null;
   liked_by_me?: boolean;
   comment_count?: number;
+  updates_count?: number;
+  fakulte?: string | null;
 };
 
 export type ProjeYorum = {
@@ -152,9 +206,45 @@ export type ProjeYorum = {
 };
 
 export type ProjeYorumWithAuthor = ProjeYorum & {
-  author: Pick<Kullanici, 'username' | 'display_name' | 'avatar_url'> | null;
+  author?: Pick<User, 'username' | 'display_name' | 'avatar_url'> | null;
+};
+
+export type ProjeUpdate = {
+  id: string;
+  project_id: string;
+  author_id: string | null;
+  title: string;
+  content: string;
+  image_urls: string[];
+  is_featured?: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProjeUpdateYorum = {
+  id: string;
+  update_id: string;
+  author_id: string | null;
+  content: string;
+  created_at: string;
+};
+
+export type ProjeUpdateYorumWithAuthor = ProjeUpdateYorum & {
+  author?: Pick<User, 'username' | 'display_name' | 'avatar_url'> | null;
+};
+
+export type ProjeUpdateWithAuthor = ProjeUpdate & {
+  author?: Pick<User, 'username' | 'display_name' | 'avatar_url'> | null;
+  likes_count: number;
+  liked_by_me: boolean;
+  comments: ProjeUpdateYorumWithAuthor[];
 };
 
 // ─── Re-exports ──────────────────────────────────────────────────────────────
 
-export type { UserRole, ArticleStatus, ApplicationStatus } from './database.types';
+export type { UserRole, AccountStatus, ArticleStatus, ApplicationStatus, Experience, Education, Certification, Language, SocialLinks };
+export type Deneyim = Experience;
+export type Egitim = Education;
+export type Sertifika = Certification;
+export type Dil = Language;
+export type SosyalBaglantilar = SocialLinks;

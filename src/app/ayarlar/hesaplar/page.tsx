@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import HesaplarMerkezi from './hesaplar-merkezi';
 
 export const metadata: Metadata = {
-  title: 'Hesaplar Merkezi | ZirveKampüs',
+  title: 'Hesaplar Merkezi | ideora',
   description: 'Çoklu hesaplarınızı yönetin, şifresiz hızlı geçiş yapın ve güvenlik ayarlarınızı kontrol edin.',
 };
 

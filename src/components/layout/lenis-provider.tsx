@@ -18,7 +18,12 @@ export default function LenisProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     // Erişilebilirlik: Hareketi azalt tercihine saygı göster
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
+    // Mobil ve tablet dokunmatik ekran tespiti
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+    if (prefersReducedMotion || isTouchDevice) return;
+
+    let rafId: number;
 
     lenisRef.current = new Lenis({
       duration: 1.2,
@@ -28,14 +33,20 @@ export default function LenisProvider({ children }: { children: React.ReactNode 
     });
 
     function raf(time: number) {
-      lenisRef.current?.raf(time);
-      requestAnimationFrame(raf);
+      if (lenisRef.current) {
+        lenisRef.current.raf(time);
+        rafId = requestAnimationFrame(raf);
+      }
     }
 
-    requestAnimationFrame(raf);
+    rafId = requestAnimationFrame(raf);
 
     return () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+      }
       lenisRef.current?.destroy();
+      lenisRef.current = null;
     };
   }, []);
 

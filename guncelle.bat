@@ -1,29 +1,26 @@
 @echo off
 cls
-title ZirveKampus - Firebase Deploy Sihirbazi
+title ideora - Firebase Deploy Sihirbazi
 
 echo =======================================================
-echo          ZIRVEKAMPUS SIHIRBAZI (ONLY DEPLOY)
+echo          IDEORA SIHIRBAZI (ONLY DEPLOY)
 echo =======================================================
 echo.
-
-REM Telemetri kapat - build surecini yavaslatir
-set NEXT_TELEMETRY_DISABLED=1
-
-REM Lint kontrolunu build sirasinda atla (ayri calistir)
-set NEXT_LINT_IGNORE_DURING_BUILD=true
-
-:next_build
+echo Not: "firebase deploy" projeyi kendi icinde zaten yeniden
+echo derliyor. Burada tam "npm run build" calistirip vakit
+echo kaybetmek yerine, once hizli bir TypeScript tip kontrolu
+echo yapip hatalari erkenden yakaliyoruz.
 echo.
+
+:type_check
 echo =======================================================
 echo.
-echo [1/2] Next.js Projesi Derleniyor...
-echo       (Telemetri kapali, cache kullaniliyor)
+echo [1/2] Hizli Tip Kontrolu Yapiliyor (type-check)...
 echo.
-call npm run build
+call npm run type-check
 if %errorlevel% neq 0 goto build_hata
 echo.
-echo [OK] Build islemi basariyla tamamlandi!
+echo [OK] Tip kontrolu basarili, kod deploy icin hazir!
 goto firebase_deploy
 
 :firebase_deploy
@@ -39,9 +36,9 @@ if %errorlevel% neq 0 (
     if %errorlevel% neq 0 goto deploy_hata
 )
 echo.
-echo [BASARILI] ZirveKampus basariyla guncellendi ve canliya alindi!
+echo [BASARILI] ideora basariyla guncellendi ve canliya alindi!
 echo.
-echo Canli Site: https://globalog2.web.app
+echo Canli Site: https://ideora-2026.web.app
 echo =======================================================
 echo.
 pause
@@ -49,7 +46,8 @@ exit /b 0
 
 :build_hata
 echo.
-echo [HATA] Next.js build islemi basarisiz oldu! Dagitim iptal edildi.
+echo [HATA] Tip kontrolunde hata bulundu! Once bu hatalari duzelt,
+echo        sonra tekrar dene. Dagitim iptal edildi.
 pause
 exit /b 1
 

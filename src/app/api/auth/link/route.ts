@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
       // 1. Hedef kullanıcıyı veritabanında ara ve email'ini bul
       const { data: targetUser, error: findError } = await supabaseAdmin
-        .from('kullanicilar')
+        .from('users')
         .select('id, email, username')
         .eq('username', targetUsername.trim().toLowerCase())
         .maybeSingle();
@@ -63,19 +63,26 @@ export async function POST(request: Request) {
       }
 
       // Şifre doğrulandı! Şimdi hesapları bağlayalım.
-      // Her iki yönlü ilişkiyi de garantilemek için (A -> B) ve (B -> A) şeklinde sadece tek bir kayıt tutmak yeterlidir,
-      // ancak sorgularken kolaylık olsun diye ID'leri sıralayıp küçük olanı ana_user_id, büyük olanı bagli_user_id olarak kaydedelim.
-      const [u1, u2] = [currentUid, targetUser.id].sort();
+      // Zaten bağlı mı kontrol et
+      const { data: existingLink } = await supabaseAdmin
+        .from('linked_accounts')
+        .select('id')
+        .or(`and(user_id.eq."${currentUid}",provider_id.eq."${targetUser.id}"),and(user_id.eq."${targetUser.id}",provider_id.eq."${currentUid}")`)
+        .maybeSingle();
 
-      const { error: insertError } = await supabaseAdmin
-        .from('hesap_baglantilari')
-        .insert({
-          ana_user_id: u1,
-          bagli_user_id: u2,
-        });
+      if (!existingLink) {
+        const { error: insertError } = await supabaseAdmin
+          .from('linked_accounts')
+          .insert({
+            user_id: currentUid,
+            provider: 'linked_account',
+            provider_id: targetUser.id,
+          });
 
-      if (insertError && insertError.code !== '23505') { // 23505 unique_violation hatası (zaten bağlıysa hata vermesin)
-        throw insertError;
+        if (insertError) {
+          console.error('linked_accounts insert hatası:', insertError);
+          return NextResponse.json({ error: 'Hesap bağlama veritabanı hatası' }, { status: 500 });
+        }
       }
 
       return NextResponse.json({ success: true, message: 'Hesap başarıyla bağlandı.' });
@@ -86,15 +93,15 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Bağlantısı kesilecek hesabın UID bilgisi gereklidir.' }, { status: 400 });
       }
 
-      const [u1, u2] = [currentUid, targetUid].sort();
-
       const { error: deleteError } = await supabaseAdmin
-        .from('hesap_baglantilari')
+        .from('linked_accounts')
         .delete()
-        .eq('ana_user_id', u1)
-        .eq('bagli_user_id', u2);
+        .or(`and(user_id.eq."${currentUid}",provider_id.eq."${targetUid}"),and(user_id.eq."${targetUid}",provider_id.eq."${currentUid}")`);
 
-      if (deleteError) throw deleteError;
+      if (deleteError) {
+        console.error('linked_accounts delete hatası:', deleteError);
+        return NextResponse.json({ error: 'Bağlantı kesme veritabanı hatası' }, { status: 500 });
+      }
 
       return NextResponse.json({ success: true, message: 'Hesap bağlantısı başarıyla kesildi.' });
     }

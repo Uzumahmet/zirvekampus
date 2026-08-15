@@ -4,14 +4,18 @@ import { useState, useEffect, useTransition } from 'react';
 import { useAuth } from '@/app/providers';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { useRouter } from 'next/navigation';
-import { User, ShieldCheck, Loader2, Save, Sparkles, Check, AlertCircle, KeyRound, Chrome, Phone, Mail, Trash2 } from 'lucide-react';
+import { User, ShieldCheck, Loader2, Save, Sparkles, Check, AlertCircle, KeyRound, Chrome, Phone, Mail, Trash2, CheckCircle2, Info, FileText } from 'lucide-react';
 import HesaplarMerkezi from './hesaplar/hesaplar-merkezi';
+import CvBilgileriForm from './cv-bilgileri-form';
 import { cn } from '@/lib/utils';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { storage, auth } from '@/lib/firebase/clientApp';
+import { auth } from '@/lib/firebase/clientApp';
+import { uploadFileToServer } from '@/lib/upload-helper';
+
 import type { Konu } from '@/types';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useToast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/confirm-modal';
 
 const ERU_FAKULTELERI = [
   'Mühendislik Fakültesi',
@@ -36,12 +40,14 @@ const ERU_FAKULTELERI = [
 
 export default function AyarlarPage() {
   const router = useRouter();
-  const { firebaseUser, dbUser, isLoading, isAuthenticated } = useAuth();
+  const { firebaseUser, dbUser, isLoading, isAuthenticated, updateDbUser } = useAuth();
   const { t } = useTranslation();
   const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+  const confirm = useConfirm();
 
-  // Tab: 'profile' (Profil Ayarları), 'security' (Hesaplar & Güvenlik), 'login_methods' (Giriş Yöntemleri)
-  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'login_methods'>('profile');
+  // Tab: 'profile' (Profil Ayarları), 'security' (Hesaplar & Güvenlik), 'login_methods' (Giriş Yöntemleri), 'cv_bilgileri' (CV Bilgileri)
+  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'login_methods' | 'cv_bilgileri'>('profile');
 
   // Giriş Yöntemleri Eyaletleri
   const [schoolEmailPrefix, setSchoolEmailPrefix] = useState('');
@@ -51,8 +57,8 @@ export default function AyarlarPage() {
   // (Telefon doğrulama state'leri kaldırıldı - telefon profil bilgisi olarak kaydedilir)
 
   // Kulüp Üyelikleri Eyaleti
-  const [memberships, setMemberships] = useState<any[]>([]);
-  const [allClubs, setAllClubs] = useState<any[]>([]);
+  const [memberships, setMemberships] = useState<Record<string, any>[]>([]);
+  const [allClubs, setAllClubs] = useState<Record<string, any>[]>([]);
   const [selectedClubSlug, setSelectedClubSlug] = useState('');
   const [selectedClubRole, setSelectedClubRole] = useState('member');
   const [clubTeamName, setClubTeamName] = useState('');
@@ -63,7 +69,7 @@ export default function AyarlarPage() {
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [username, setUsername] = useState('');
-  const [fakulte, setFakulte] = useState('');
+  const [faculty, setFaculty] = useState('');
   const [fakulteGizli, setFakulteGizli] = useState(false);
   const [allowMentions, setAllowMentions] = useState(true);
 
@@ -74,6 +80,44 @@ export default function AyarlarPage() {
   // İlgi Alanları Eyaletleri
   const [allTopics, setAllTopics] = useState<Konu[]>([]);
   const [selectedTopics, setSelectedTopics] = useState<number[]>([]);
+  const [newTagInput, setNewTagInput] = useState('');
+  const [isAddingTag, setIsAddingTag] = useState(false);
+
+  const handleAddNewTag = async () => {
+    if (!newTagInput.trim() || !firebaseUser) return;
+    setIsAddingTag(true);
+    try {
+      const res = await fetch('/api/user/topics', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${firebaseUser.idToken}`
+        },
+        body: JSON.stringify({ name: newTagInput.trim() })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const newTopic = json.topic;
+        setAllTopics(prev => {
+          if (prev.some(t => t.id === newTopic.id)) return prev;
+          return [...prev, newTopic];
+        });
+        setSelectedTopics(prev => {
+          if (prev.includes(newTopic.id)) return prev;
+          return [...prev, newTopic.id];
+        });
+        setNewTagInput('');
+      } else {
+        const json = await res.json();
+        toast(json.error || 'Etiket eklenemedi.', 'error');
+      }
+    } catch (e) {
+      console.error(e);
+      toast('Bağlantı hatası oluştu.', 'error');
+    } finally {
+      setIsAddingTag(false);
+    }
+  };
 
   // Bildirim Eyaletleri
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -103,16 +147,23 @@ export default function AyarlarPage() {
       setBio(dbUser.bio ?? '');
       setAvatarUrl(dbUser.avatar_url ?? '');
       setUsername(dbUser.username ?? '');
-      setFakulte(dbUser.fakulte ?? '');
-      setFakulteGizli(dbUser.fakulte_gizli ?? false);
+      setFaculty(dbUser.faculty ?? '');
+      setFakulteGizli(dbUser.is_faculty_hidden ?? false);
       setSelectedTopics(dbUser.topics ?? []);
-      setAllowMentions(dbUser.allow_mentions !== false);
-      setPersonalEmail(dbUser.email ?? '');
-      setPhoneInput(dbUser.phone_number ?? '');
+      setAllowMentions(dbUser.is_mention_allowed !== false);
+      if (dbUser.email?.toLowerCase().endsWith('@erciyes.edu.tr')) {
+        setSchoolEmailPrefix(dbUser.email.split('@')[0]);
+        setPersonalEmail('');
+      } else {
+        setPersonalEmail(dbUser.email ?? '');
+      }
+
       if (dbUser.school_email) {
         const parts = dbUser.school_email.split('@');
         setSchoolEmailPrefix(parts[0]);
       }
+
+      setPhoneInput(dbUser.phone_number ?? '');
 
       // Fetch club memberships
       fetch('/api/user/clubs', {
@@ -124,8 +175,9 @@ export default function AyarlarPage() {
     }
   }, [dbUser, isLoading, isAuthenticated, firebaseUser, router]);
 
-  // Profil resmi yükleme fonksiyonu (Firebase Storage)
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Profil resmi yükleme fonksiyonu (Firebase Storage) — yüklendikten sonra otomatik kaydeder
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+
     const file = e.target.files?.[0];
     if (!file || !dbUser) return;
 
@@ -140,40 +192,41 @@ export default function AyarlarPage() {
     }
 
     setUploading(true);
-    setUploadProgress(0);
+    setUploadProgress(10);
     setStatusMsg(null);
 
-    const fileExtension = file.name.split('.').pop() || 'png';
-    const filePath = `users/${dbUser.id}/avatar_${Date.now()}.${fileExtension}`;
-    const storageRef = ref(storage, filePath);
-    const metadata = { contentType: file.type };
-    const uploadTask = uploadBytesResumable(storageRef, file, metadata);
+    try {
+      const idToken = firebaseUser?.idToken;
+      const downloadUrl = await uploadFileToServer(file, idToken, 'avatars', (pct) => {
+        setUploadProgress(pct);
+      });
 
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress(progress);
-      },
-      (error) => {
-        console.error('Yükleme hatası:', error);
-        setStatusMsg({ type: 'error', text: 'Görsel yüklenemedi: ' + error.message });
-        setUploading(false);
-      },
-      async () => {
-        try {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          setAvatarUrl(downloadUrl);
-          setStatusMsg({ type: 'success', text: 'Profil resmi başarıyla yüklendi.' });
-        } catch (err: any) {
-          setStatusMsg({ type: 'error', text: 'Bağlantı adresi alınamadı.' });
-        } finally {
-          setUploading(false);
-          setUploadProgress(null);
+      setAvatarUrl(downloadUrl);
+
+      if (idToken) {
+        const res = await fetch('/api/user/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({ avatarUrl: downloadUrl }),
+        });
+        if (res.ok) {
+          updateDbUser?.({ avatar_url: downloadUrl });
+          setStatusMsg({ type: 'success', text: '✓ Profil resminiz güncellendi!' });
+        } else {
+          setStatusMsg({ type: 'error', text: 'Resim yüklendi ama kaydedilemedi. Lütfen kaydet butonuna basın.' });
         }
+      } else {
+        setStatusMsg({ type: 'success', text: '✓ Profil resminiz yüklendi!' });
       }
-    );
+    } catch (error: any) {
+      console.error('Yükleme hatası:', error);
+      setStatusMsg({ type: 'error', text: 'Görsel yüklenemedi: ' + (error?.message || 'Bilinmeyen hata') });
+    } finally {
+      setUploading(false);
+      setUploadProgress(null);
+    }
   };
+
 
   const toggleTopic = (id: number) => {
     setSelectedTopics((prev) =>
@@ -195,7 +248,7 @@ export default function AyarlarPage() {
       return;
     }
 
-    if (!fakulte) {
+    if (!faculty) {
       setStatusMsg({ type: 'error', text: 'Lütfen bir fakülte seçin.' });
       return;
     }
@@ -214,7 +267,7 @@ export default function AyarlarPage() {
             bio,
             avatarUrl,
             username,
-            fakulte,
+            faculty,
             fakulteGizli,
             topics: selectedTopics,
             allowMentions,
@@ -224,8 +277,9 @@ export default function AyarlarPage() {
         const data = await res.json();
 
         if (res.ok) {
+          // Eski cache’yi temizle — sayfa yenilenince taze veri gelsin
+          try { sessionStorage.clear(); } catch {}
           setStatusMsg({ type: 'success', text: t('settings.success') });
-          // Eğer kullanıcı adı değiştiyse yeni kullanıcı adı sayfasına yönlendir, aksi takdirde sayfayı yenile
           const cleanUser = username.trim().toLowerCase();
           if (dbUser && cleanUser !== dbUser.username) {
             setTimeout(() => {
@@ -260,20 +314,20 @@ export default function AyarlarPage() {
         }),
       });
       if (res.ok) {
-        alert('Kulüp departmanınız başarıyla güncellendi!');
+        toast('Kulüp departmanınız başarıyla güncellendi!', 'success');
       } else {
         const data = await res.json();
-        alert(data.error || 'Kulüp departmanı güncellenemedi.');
+        toast(data.error || 'Kulüp departmanı güncellenemedi.', 'error');
       }
     } catch (e) {
-      alert('Bağlantı hatası.');
+      toast('Bağlantı hatası.', 'error');
     }
   };
 
   const handleAddClub = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClubSlug) {
-      alert('Lütfen bir kulüp seçin.');
+      toast('Lütfen bir kulüp seçin.', 'warning');
       return;
     }
     setIsAddingClub(true);
@@ -292,7 +346,7 @@ export default function AyarlarPage() {
       });
 
       if (res.ok) {
-        alert('Kulüp başarıyla profilinize eklendi!');
+        toast('Kulüp başarıyla profilinize eklendi!', 'success');
         // Refresh memberships list
         const resClubs = await fetch('/api/user/clubs', {
           headers: { Authorization: `Bearer ${firebaseUser?.idToken}` }
@@ -306,17 +360,24 @@ export default function AyarlarPage() {
         setClubTeamName('');
       } else {
         const data = await res.json();
-        alert(data.error || 'Kulüp eklenemedi.');
+        toast(data.error || 'Kulüp eklenemedi.', 'error');
       }
     } catch (err) {
-      alert('Bağlantı hatası.');
+      toast('Bağlantı hatası.', 'error');
     } finally {
       setIsAddingClub(false);
     }
   };
 
   const handleRemoveClub = async (clubSlug: string) => {
-    if (!confirm('Bu kulüp üyeliğini profilinizden kaldırmak istediğinize emin misiniz?')) return;
+    const confirmed = await confirm({
+      title: 'Kulüpten Ayrıl',
+      message: 'Bu kulüp üyeliğini profilinizden kaldırmak istediğinize emin misiniz?',
+      confirmText: 'Kaldır',
+      cancelText: 'Vazgeç',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       const res = await fetch(`/api/clubs/${clubSlug}/members?userId=${dbUser?.id}`, {
         method: 'DELETE',
@@ -326,14 +387,14 @@ export default function AyarlarPage() {
       });
 
       if (res.ok) {
-        alert('Kulüp üyeliği başarıyla kaldırıldı.');
+        toast('Kulüp üyeliği başarıyla kaldırıldı.', 'success');
         setMemberships((prev) => prev.filter((m) => m.club.slug !== clubSlug));
       } else {
         const data = await res.json();
-        alert(data.error || 'Üyelik kaldırılamadı.');
+        toast(data.error || 'Üyelik kaldırılamadı.', 'error');
       }
     } catch (err) {
-      alert('Bağlantı hatası.');
+      toast('Bağlantı hatası.', 'error');
     }
   };
 
@@ -400,9 +461,9 @@ export default function AyarlarPage() {
 
       setStatusMsg({ type: 'success', text: 'Google hesabı başarıyla bağlandı!' });
       setTimeout(() => window.location.reload(), 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Google link error:', err);
-      setStatusMsg({ type: 'error', text: 'Google hesabı bağlanamadı: ' + (err.message || err) });
+      setStatusMsg({ type: 'error', text: 'Google hesabı bağlanamadı: ' + ((err as Error)?.message || err) });
     }
   };
 
@@ -416,9 +477,9 @@ export default function AyarlarPage() {
       await unlink(clientAuth.currentUser, GoogleAuthProvider.PROVIDER_ID);
       setStatusMsg({ type: 'success', text: 'Google hesabı bağlantısı başarıyla kesildi.' });
       setTimeout(() => window.location.reload(), 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Google unlink error:', err);
-      setStatusMsg({ type: 'error', text: 'Google bağlantısı kesilemedi: ' + (err.message || err) });
+      setStatusMsg({ type: 'error', text: 'Google bağlantısı kesilemedi: ' + ((err as Error)?.message || err) });
     }
   };
 
@@ -426,10 +487,28 @@ export default function AyarlarPage() {
   // Doğrudan handleSaveEmails içinde kaydedilir.
 
 
-  if (isLoading) {
+  if (isLoading || (!dbUser && isAuthenticated)) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-erciyes-red" />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="border-b border-border pb-6 mb-8">
+          <div className="h-8 w-48 bg-secondary rounded-xl animate-pulse mb-2" />
+          <div className="h-4 w-64 bg-secondary/60 rounded-lg animate-pulse" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          <div className="md:col-span-3 bg-card border border-border p-2 rounded-2xl space-y-1.5">
+            {[1,2,3].map(i => <div key={i} className="h-10 rounded-xl bg-secondary animate-pulse" />)}
+          </div>
+          <div className="md:col-span-9 bg-card border border-border rounded-3xl p-6 space-y-4">
+            <div className="h-6 w-40 bg-secondary rounded-lg animate-pulse" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="h-10 bg-secondary rounded-xl animate-pulse" />
+              <div className="h-10 bg-secondary rounded-xl animate-pulse" />
+            </div>
+            <div className="h-20 bg-secondary rounded-xl animate-pulse" />
+            <div className="h-10 bg-secondary rounded-xl animate-pulse" />
+            <div className="h-24 bg-secondary rounded-xl animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -456,7 +535,7 @@ export default function AyarlarPage() {
             className={cn(
               'w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left',
               activeTab === 'profile'
-                ? 'bg-erciyes-red/10 text-erciyes-red border border-erciyes-red/10 shadow-sm'
+                ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/10 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-secondary/40'
             )}
           >
@@ -469,7 +548,7 @@ export default function AyarlarPage() {
             className={cn(
               'w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left',
               activeTab === 'security'
-                ? 'bg-erciyes-red/10 text-erciyes-red border border-erciyes-red/10 shadow-sm'
+                ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/10 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-secondary/40'
             )}
           >
@@ -482,13 +561,28 @@ export default function AyarlarPage() {
             className={cn(
               'w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left',
               activeTab === 'login_methods'
-                ? 'bg-erciyes-red/10 text-erciyes-red border border-erciyes-red/10 shadow-sm'
+                ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/10 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-secondary/40'
             )}
           >
             <KeyRound className="w-4.5 h-4.5" />
             Giriş Yöntemleri
           </button>
+
+          {dbUser?.role === 'admin' && (
+            <button
+              onClick={() => setActiveTab('cv_bilgileri')}
+              className={cn(
+                'w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left',
+                activeTab === 'cv_bilgileri'
+                  ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/10 shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/40'
+              )}
+            >
+              <FileText className="w-4.5 h-4.5" />
+              CV & Özgeçmiş
+            </button>
+          )}
         </div>
 
         {/* SAĞ: Form ve İçerik Alanı - 9 Sütun */}
@@ -498,7 +592,7 @@ export default function AyarlarPage() {
           {activeTab === 'profile' && (
             <div className="p-6 bg-card border border-border rounded-3xl space-y-6 shadow-sm">
               <h2 className="text-base font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-                <Sparkles className="w-4.5 h-4.5 text-erciyes-red" /> Profil Detayları
+                <Sparkles className="w-4.5 h-4.5 text-brand-primary" /> Profil Detayları
               </h2>
 
               {statusMsg && (
@@ -531,7 +625,7 @@ export default function AyarlarPage() {
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Görünen Adınız"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary transition-all"
                     />
                   </div>
 
@@ -545,7 +639,7 @@ export default function AyarlarPage() {
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="kullanici_adi"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary transition-all"
                     />
                   </div>
                 </div>
@@ -554,7 +648,7 @@ export default function AyarlarPage() {
                 <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-secondary/10 rounded-2xl border border-border/80">
                   <div className="relative w-16 h-16 rounded-full overflow-hidden border border-border bg-secondary flex-shrink-0 flex items-center justify-center font-bold text-muted-foreground uppercase text-lg">
                     {avatarUrl ? (
-                      <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                      <Image src={avatarUrl} alt="Avatar" fill sizes="64px" className="object-cover" />
                     ) : (
                       username.slice(0, 2)
                     )}
@@ -564,7 +658,7 @@ export default function AyarlarPage() {
                     <p className="text-[10px] text-muted-foreground">Maksimum 5MB boyutunda PNG, JPG veya WEBP görseli yükleyin.</p>
                     {uploading && (
                       <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden mt-2">
-                        <div className="bg-erciyes-red h-full transition-all duration-300" style={{ width: `${uploadProgress ?? 0}%` }} />
+                        <div className="bg-brand-primary h-full transition-all duration-300" style={{ width: `${uploadProgress ?? 0}%` }} />
                       </div>
                     )}
                   </div>
@@ -599,7 +693,7 @@ export default function AyarlarPage() {
                     placeholder="Kendiniz hakkında kısa bilgi..."
                     maxLength={300}
                     rows={4}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red resize-none transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary resize-none transition-all"
                   />
                   <div className="text-right text-[9px] text-muted-foreground mt-1">
                     {bio.length}/300
@@ -612,10 +706,10 @@ export default function AyarlarPage() {
                       {t('settings.faculty')}
                     </label>
                     <select
-                      value={fakulte}
-                      onChange={(e) => setFakulte(e.target.value)}
+                      value={faculty}
+                      onChange={(e) => setFaculty(e.target.value)}
                       required
-                      className="w-full px-3 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red cursor-pointer"
+                      className="w-full px-3 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary cursor-pointer"
                     >
                       <option value="">Fakülte Seçin...</option>
                       {ERU_FAKULTELERI.map((f) => (
@@ -633,7 +727,7 @@ export default function AyarlarPage() {
                         id="fakulteGizli"
                         checked={fakulteGizli}
                         onChange={(e) => setFakulteGizli(e.target.checked)}
-                        className="w-4 h-4 rounded border-border text-erciyes-red focus:ring-erciyes-red/40 bg-secondary cursor-pointer"
+                        className="w-4 h-4 rounded border-border text-brand-primary focus:ring-brand-primary/40 bg-secondary cursor-pointer"
                       />
                       <label htmlFor="fakulteGizli" className="text-xs font-semibold text-foreground cursor-pointer select-none">
                         {t('settings.hideFaculty')}
@@ -646,7 +740,7 @@ export default function AyarlarPage() {
                         id="allowMentions"
                         checked={allowMentions}
                         onChange={(e) => setAllowMentions(e.target.checked)}
-                        className="w-4 h-4 rounded border-border text-erciyes-red focus:ring-erciyes-red/40 bg-secondary cursor-pointer"
+                        className="w-4 h-4 rounded border-border text-brand-primary focus:ring-brand-primary/40 bg-secondary cursor-pointer"
                       />
                       <label htmlFor="allowMentions" className="text-xs font-semibold text-foreground cursor-pointer select-none">
                         Diğer kullanıcılar beni etiketleyebilsin (@mention)
@@ -677,7 +771,7 @@ export default function AyarlarPage() {
                             className={cn(
                               "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all",
                               isSelected
-                                ? "bg-erciyes-red/10 border-erciyes-red text-erciyes-red shadow-sm"
+                                ? "bg-brand-primary/10 border-brand-primary text-brand-primary shadow-sm"
                                 : "bg-secondary/40 border-border text-muted-foreground hover:text-foreground hover:bg-secondary/80"
                             )}
                           >
@@ -687,6 +781,24 @@ export default function AyarlarPage() {
                       })}
                     </div>
                   )}
+
+                  <div className="flex gap-2 max-w-sm mt-3.5">
+                    <input
+                      type="text"
+                      placeholder="Yeni ilgi alanı / etiket ekleyin... (örn: mobil)"
+                      value={newTagInput}
+                      onChange={(e) => setNewTagInput(e.target.value)}
+                      className="px-3.5 py-2.5 rounded-xl border border-border bg-card text-xs focus:outline-none focus:border-brand-primary w-full"
+                    />
+                    <button
+                      type="button"
+                      disabled={isAddingTag}
+                      onClick={handleAddNewTag}
+                      className="px-4 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition-colors flex-shrink-0 disabled:opacity-50"
+                    >
+                      {isAddingTag ? 'Ekleniyor...' : 'Ekle'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Kulüp Üyelikleri ve Takım Girişi */}
@@ -703,7 +815,7 @@ export default function AyarlarPage() {
                   {memberships.length === 0 ? (
                     <div className="p-4 border border-dashed border-border rounded-2xl bg-secondary/10 text-center">
                       <p className="text-xs text-muted-foreground">Henüz onaylanmış veya kayıtlı bir kulüp üyeliğiniz bulunmuyor.</p>
-                      <Link href="/kulupler" className="inline-block mt-2 text-xs text-erciyes-red hover:underline font-bold">
+                      <Link href="/kulupler" className="inline-block mt-2 text-xs text-brand-primary hover:underline font-bold">
                         Öğrenci Kulüplerini Keşfedin & Katılın →
                       </Link>
                     </div>
@@ -717,7 +829,7 @@ export default function AyarlarPage() {
                             <div className="flex items-center gap-3">
                               {clubLogo ? (
                                 <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-border">
-                                  <Image src={clubLogo} alt={clubName} fill className="object-cover" />
+                                  <Image src={clubLogo} alt={clubName} fill sizes="32px" className="object-cover" />
                                 </div>
                               ) : (
                                 <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-xs font-bold text-muted-foreground border border-border">
@@ -738,7 +850,7 @@ export default function AyarlarPage() {
                                 placeholder="Kulüp içi takımınız..."
                                 defaultValue={membership.team_name || ''}
                                 id={`team-name-${membership.club.slug}`}
-                                className="px-3 py-1.5 rounded-xl border border-border bg-card text-xs focus:outline-none focus:border-erciyes-red w-full sm:w-40"
+                                className="px-3 py-1.5 rounded-xl border border-border bg-card text-xs focus:outline-none focus:border-brand-primary w-full sm:w-40"
                               />
                               <button
                                 type="button"
@@ -776,7 +888,7 @@ export default function AyarlarPage() {
                         <select
                           value={selectedClubSlug}
                           onChange={(e) => setSelectedClubSlug(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:border-erciyes-red cursor-pointer"
+                          className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:border-brand-primary cursor-pointer"
                         >
                           <option value="">Kulüp Seçin...</option>
                           {allClubs
@@ -793,7 +905,7 @@ export default function AyarlarPage() {
                         <select
                           value={selectedClubRole}
                           onChange={(e) => setSelectedClubRole(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:border-erciyes-red cursor-pointer"
+                          className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:border-brand-primary cursor-pointer"
                         >
                           <option value="member">Üye</option>
                           <option value="alumni">Mezun</option>
@@ -806,7 +918,7 @@ export default function AyarlarPage() {
                           value={clubTeamName}
                           onChange={(e) => setClubTeamName(e.target.value)}
                           placeholder="Örn: Yazılım, Tasarım"
-                          className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:border-erciyes-red"
+                          className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:border-brand-primary"
                         />
                       </div>
                     </div>
@@ -815,7 +927,7 @@ export default function AyarlarPage() {
                         type="button"
                         onClick={handleAddClub}
                         disabled={isAddingClub}
-                        className="px-4 py-2 rounded-xl bg-erciyes-red text-white hover:bg-red-800 text-xs font-bold transition-all disabled:opacity-60 flex items-center gap-1.5 shadow-sm"
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-xs font-bold transition-all disabled:opacity-60 flex items-center gap-1.5 shadow-sm"
                       >
                         {isAddingClub && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         Üyelik Ekle
@@ -824,19 +936,25 @@ export default function AyarlarPage() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-border/50">
-                  <button
-                    type="submit"
-                    disabled={isPending}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-erciyes-red text-white hover:bg-red-800 transition-colors font-bold text-xs shadow-lg shadow-erciyes-red/10 disabled:opacity-60"
-                  >
-                    {isPending ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Save className="w-4 h-4" />
-                    )}
-                    {t('settings.save')}
-                  </button>
+                {/* Sticky Kaydet Barı */}
+                <div className="sticky bottom-4 z-50 pt-4">
+                  <div className="flex items-center justify-between gap-4 bg-card/95 backdrop-blur-md border border-border shadow-xl shadow-black/10 rounded-2xl px-5 py-3.5">
+                    <p className="text-[11px] text-muted-foreground font-medium hidden sm:block">
+                      Değişiklikleriniz kaydedilmedi — kaydetmek için butona basın.
+                    </p>
+                    <button
+                      type="submit"
+                      disabled={isPending}
+                      className="ml-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all transition-all font-bold text-xs shadow-lg shadow-brand-primary/25 disabled:opacity-60 active:scale-95"
+                    >
+                      {isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Save className="w-4 h-4" />
+                      )}
+                      {t('settings.save')}
+                    </button>
+                  </div>
                 </div>
               </form>
             </div>
@@ -854,7 +972,7 @@ export default function AyarlarPage() {
             <div className="p-6 bg-card border border-border rounded-3xl space-y-6 shadow-sm animate-in fade-in duration-200">
               <div>
                 <h2 className="text-base font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <KeyRound className="w-4.5 h-4.5 text-erciyes-red" /> Giriş Yöntemleri & E-postalar
+                  <KeyRound className="w-4.5 h-4.5 text-brand-primary" /> Giriş Yöntemleri & E-postalar
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
                   Hesabınıza giriş yaparken kullanacağınız e-posta adreslerini ve sosyal giriş yöntemlerini buradan yönetebilirsiniz.
@@ -891,27 +1009,51 @@ export default function AyarlarPage() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Normal E-posta */}
+                    {/* Normal / Kişisel E-posta */}
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-                        Kişisel E-posta
-                      </label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          Kişisel E-posta (Gmail vb.)
+                        </label>
+                        {dbUser?.email && !dbUser.email.toLowerCase().endsWith('@erciyes.edu.tr') ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 font-bold">
+                            <CheckCircle2 className="w-3 h-3" /> Doğrulanmış
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20 font-bold">
+                            <Info className="w-3 h-3" /> Ekleyebilirsiniz
+                          </span>
+                        )}
+                      </div>
                       <input
                         type="email"
                         value={personalEmail}
                         onChange={(e) => setPersonalEmail(e.target.value)}
                         placeholder="ornek@gmail.com"
-                        required
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red transition-all"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary transition-all"
                       />
+                      <p className="text-[9px] text-muted-foreground mt-1">
+                        Hesabınıza ikincil/kişisel bir e-posta ekleyerek bildirim alabilir veya giriş yapabilirsiniz.
+                      </p>
                     </div>
 
                     {/* Okul E-postası */}
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-                        Okul E-postası (@erciyes.edu.tr)
-                      </label>
-                      <div className="flex items-center rounded-xl bg-secondary border border-border overflow-hidden focus-within:border-erciyes-red transition-all">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          Okul E-postası (@erciyes.edu.tr)
+                        </label>
+                        {dbUser?.school_email || (dbUser?.email && dbUser.email.toLowerCase().endsWith('@erciyes.edu.tr')) ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 font-bold">
+                            <ShieldCheck className="w-3 h-3" /> Doğrulanmış
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 font-bold">
+                            <AlertCircle className="w-3 h-3" /> Tanımlanmadı
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center rounded-xl bg-secondary border border-border overflow-hidden focus-within:border-brand-primary transition-all">
                         <input
                           type="text"
                           value={schoolEmailPrefix}
@@ -923,6 +1065,9 @@ export default function AyarlarPage() {
                           @erciyes.edu.tr
                         </span>
                       </div>
+                      <p className="text-[9px] text-muted-foreground mt-1">
+                        Doğrulanmış Erciyes üniversite e-postanız öğrenci kulüpleri ve kampüs ayrıcalıkları için kullanılır.
+                      </p>
                     </div>
 
                     {/* Telefon Numarası */}
@@ -935,7 +1080,7 @@ export default function AyarlarPage() {
                         value={phoneInput}
                         onChange={(e) => setPhoneInput(e.target.value)}
                         placeholder="+90 555 123 45 67"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-erciyes-red transition-all"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-secondary border border-border text-xs focus:outline-none focus:border-brand-primary transition-all"
                       />
                       <p className="text-[9px] text-muted-foreground mt-1">İletişim bilgisi olarak saklanır, giriş için kullanılmaz.</p>
                     </div>
@@ -945,7 +1090,7 @@ export default function AyarlarPage() {
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-erciyes-red text-white hover:bg-red-800 text-xs font-bold transition-all shadow-md shadow-erciyes-red/10"
+                      className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-xs font-bold transition-all shadow-md shadow-brand-primary/10"
                     >
                       {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       E-posta ve İletişim Bilgilerini Kaydet
@@ -964,7 +1109,7 @@ export default function AyarlarPage() {
                   <div className="flex items-center justify-between p-4 bg-secondary/20 rounded-2xl border border-border/80">
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-card rounded-xl border border-border">
-                        <Mail className="w-5 h-5 text-erciyes-red" />
+                        <Mail className="w-5 h-5 text-brand-primary" />
                       </div>
                       <div>
                         <p className="text-xs font-bold text-foreground">Şifre ile Giriş (E-posta)</p>
@@ -1023,6 +1168,11 @@ export default function AyarlarPage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* TAB 4: CV & ÖZGEÇMİŞ BİLGİLERİ */}
+          {activeTab === 'cv_bilgileri' && dbUser?.role === 'admin' && (
+            <CvBilgileriForm dbUser={dbUser} />
           )}
 
         </div>

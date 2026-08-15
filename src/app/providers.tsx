@@ -7,6 +7,10 @@ import { auth } from '@/lib/firebase/clientApp';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
 import { LanguageProvider } from '@/lib/i18n/LanguageContext';
+import { ModalProvider } from '@/context/modal-context';
+import { ToastProvider } from '@/components/ui/toast';
+import { ConfirmProvider } from '@/components/ui/confirm-modal';
+import { PromptProvider } from '@/components/ui/prompt-modal';
 
 // ─── Auth Context ────────────────────────────────────────────────────────────
 
@@ -103,6 +107,19 @@ function AuthProvider({ children }: { children: ReactNode }) {
           headers: { Authorization: `Bearer ${idToken}` },
         });
 
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          if (res.status === 403 && errData.error) {
+            console.error('[AuthProvider] Engellenmiş veya askıya alınmış hesap:', errData.error);
+            clearAuthCache();
+            const { signOut } = await import('firebase/auth');
+            await signOut(auth);
+            markSplashShown();
+            setState({ firebaseUser: null, dbUser: null, isLoading: false, isAuthenticated: false });
+            return;
+          }
+        }
+
         const dbUser = res.ok ? await res.json() : null;
         if (dbUser) saveCache(dbUser, firebaseUser.uid);
         markSplashShown();
@@ -123,7 +140,35 @@ function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
+  function clearAuthCache() {
+    try {
+      sessionStorage.removeItem(CACHE_KEY);
+      sessionStorage.removeItem(SPLASH_KEY);
+    } catch {}
+  }
+
+  const updateDbUser = (updatedFields: Record<string, unknown>) => {
+    setState((prev) => {
+      if (!prev.dbUser) return prev;
+      const updatedUser = { ...prev.dbUser, ...updatedFields };
+      if (prev.firebaseUser?.uid) {
+        saveCache(updatedUser, prev.firebaseUser.uid);
+      }
+      return { ...prev, dbUser: updatedUser as any };
+    });
+  };
+
+  const signOutUser = async () => {
+    clearAuthCache();
+    const { signOut } = await import('firebase/auth');
+    await signOut(auth);
+  };
+
+  return (
+    <AuthContext.Provider value={{ ...state, clearAuthCache, signOutUser, updateDbUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 
@@ -136,60 +181,55 @@ function OnboardingGuard({ children }: { children: ReactNode }) {
   const { dbUser, isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    if (isLoading) return;
+    setIsMounted(true);
+  }, []);
 
-    if (isAuthenticated && dbUser) {
-      const isYazar = dbUser.role === 'yazar';
-      // Yazar ama onboarding tamamlanmamışsa ve onboarding sayfasında değilse zorla yönlendir
-      if (isYazar && !dbUser.onboarded && pathname !== '/onboarding') {
-        router.replace('/onboarding');
-      }
-    }
-  }, [dbUser, isAuthenticated, isLoading, pathname, router]);
+  const isPublicPage = pathname?.startsWith('/sozlesmeler') || 
+                       pathname?.startsWith('/hakkimizda') || 
+                       pathname?.startsWith('/iletisim');
 
-  // Instagram tarzı yükleme ekranı (Splash Screen) - sadece ilk ziyarette
-  if (isLoading && !isSplashAlreadyShown()) {
+  // Sunucu (SSR) ve ilk istemci nemlendirmesi (Hydration) arasında HTML uyuşmazlığı olmaması için
+  // sessionStorage kontrolü sadece istemcide mount edildikten sonra (isMounted = true) değerlendirilir.
+  const splashAlreadyShown = isMounted ? isSplashAlreadyShown() : false;
+
+  // Instagram tarzı yükleme ekranı (Splash Screen) - sadece ilk ziyarette (public sayfalar hariç)
+  if (isLoading && !splashAlreadyShown && !isPublicPage) {
     return (
       <div className="fixed inset-0 bg-background flex flex-col items-center justify-center z-50">
         <div className="relative w-44 h-44 animate-pulse duration-1000 flex items-center justify-center">
-          <Image
-            src="/logo_flat.svg"
-            alt="Zirve Kampüs Logo"
-            width={160}
-            height={160}
-            priority
-            className="object-contain"
+          <img
+            src="/logo.png"
+            alt="ideora Logo"
+            className="w-40 h-40 object-contain"
           />
         </div>
         <div className="absolute bottom-10 flex flex-col items-center gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-erciyes-red/80" />
-          <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Zirve Kampüs</p>
+          <Loader2 className="w-5 h-5 animate-spin text-brand-primary/80" />
+          <span
+            className="text-lg sm:text-xl font-black tracking-tight leading-none select-none"
+            style={{
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+            }}
+          >
+            <span className="text-foreground">ideora</span>
+            <span className="text-brand-primary">.</span>
+          </span>
         </div>
       </div>
     );
   }
 
-  // Eğer onboarding tamamlanmamış bir yazarsa ve başka sayfadaysa ekranı göstermeyebiliriz (veya loader gösterebiliriz)
-  if (!isLoading && isAuthenticated && dbUser) {
-    const isYazar = dbUser.role === 'yazar';
-    if (isYazar && !dbUser.onboarded && pathname !== '/onboarding') {
-      return (
-        <div className="min-h-screen bg-background flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-erciyes-red" />
-            <p className="text-sm text-muted-foreground font-semibold">Kurulum sayfasına yönlendiriliyorsunuz...</p>
-          </div>
-        </div>
-      );
-    }
-  }
+  return <>{children}</>;
 
   return <>{children}</>;
 }
 
 // ─── Ana Providers Sarmalayıcı ───────────────────────────────────────────────
+
+import GlobalCreateModals from '@/components/shared/global-create-modals';
 
 export default function Providers({ children }: { children: ReactNode }) {
   return (
@@ -199,11 +239,20 @@ export default function Providers({ children }: { children: ReactNode }) {
       enableSystem={false}
       disableTransitionOnChange={false}
     >
-      <LanguageProvider>
-        <AuthProvider>
-          <OnboardingGuard>{children}</OnboardingGuard>
-        </AuthProvider>
-      </LanguageProvider>
+      <ToastProvider>
+        <ConfirmProvider>
+          <PromptProvider>
+            <LanguageProvider>
+              <AuthProvider>
+                <ModalProvider>
+                  <GlobalCreateModals />
+                  <OnboardingGuard>{children}</OnboardingGuard>
+                </ModalProvider>
+              </AuthProvider>
+            </LanguageProvider>
+          </PromptProvider>
+        </ConfirmProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

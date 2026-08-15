@@ -33,26 +33,26 @@ export async function POST(request: NextRequest) {
 
     // Mevcut beğeni kaydını kontrol et
     const { data: existingLike } = await supabaseAdmin
-      .from('yazar_begeni')
-      .select('kullanici_id')
-      .eq('kullanici_id', decoded.uid)
-      .eq('yazar_id', yazarId)
+      .from('user_likes')
+      .select('user_id')
+      .eq('user_id', decoded.uid)
+      .eq('author_id', yazarId)
       .single();
 
     if (existingLike) {
       // Beğeniyi geri al
       await supabaseAdmin
-        .from('yazar_begeni')
+        .from('user_likes')
         .delete()
-        .eq('kullanici_id', decoded.uid)
-        .eq('yazar_id', yazarId);
+        .eq('user_id', decoded.uid)
+        .eq('author_id', yazarId);
 
       return NextResponse.json({ liked: false });
     } else {
       // Beğen
       await supabaseAdmin
-        .from('yazar_begeni')
-        .insert({ kullanici_id: decoded.uid, yazar_id: yazarId });
+        .from('user_likes')
+        .insert({ user_id: decoded.uid, author_id: yazarId });
 
       return NextResponse.json({ liked: true });
     }

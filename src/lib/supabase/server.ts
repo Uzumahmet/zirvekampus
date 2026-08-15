@@ -1,15 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/database.types';
 
 /**
  * Supabase Sunucu Taraflı Bağlantısı (Admin/Service Role Client)
  * ---------------------------------------------------------------
  * Bu istemci SADECE sunucu ortamında kullanılmalıdır.
  * Service Role Key ile bağlanır → Tüm RLS politikalarını bypass eder.
- *
- * Tip tanımları için `any` kullanılmıştır çünkü Supabase CLI ile
- * otomatik tip üretimi yapılmamıştır. Prod'a geçmeden önce:
- * `npx supabase gen types typescript --local > src/types/database.types.ts`
- * komutuyla güncelleyin.
  */
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -22,7 +18,7 @@ if (!supabaseUrl || !supabaseServiceRoleKey) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// any gerekli: Supabase CLI ilişkisel (Relationships) tip tanımları tam üretilmediğinden join sorgularının (Supabase v2) 'never' tipine düşmesini önlemek için istemci any ile oluşturulmalıdır.
 export const supabaseAdmin = createClient<any>(
   supabaseUrl,
   supabaseServiceRoleKey,
@@ -34,7 +30,7 @@ export const supabaseAdmin = createClient<any>(
   }
 );
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// any gerekli: Supabase CLI ilişkisel (Relationships) tip tanımları tam üretilmediğinden join sorgularının 'never' tipine düşmesini önlemek için
 export function createSupabaseAdmin() {
   return createClient<any>(supabaseUrl, supabaseServiceRoleKey, {
     auth: {
@@ -43,3 +39,4 @@ export function createSupabaseAdmin() {
     },
   });
 }
+

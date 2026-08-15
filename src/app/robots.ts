@@ -5,12 +5,12 @@ import type { MetadataRoute } from 'next';
  * ─────────────────────────
  * URL: /robots.txt
  * 
- * Arama motoru botlarının, yapay zeka (AI) tarayıcılarının (GPTBot, ClaudeBot, vb.)
+ * Arama motoru botlarının, yapay zeka (AI) tarayıcılarının (GPTBot, ClaudeBot, PerplexityBot, vb.)
  * ve diğer tüm web crawler'larının siteyi tam kapsamlı gezip dizine ekleyebilmesi için 
  * tüm engeller kaldırılmıştır.
  */
-export default function robots(): MetadataRoute.Robots {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://erciyeskampus.com';
+export default function robots() {
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://ideora.com.tr').replace(/\/$/, '');
 
   const userAgents = [
     '*',
@@ -20,19 +20,28 @@ export default function robots(): MetadataRoute.Robots {
     'ChatGPT-User',
     'Bingbot',
     'ClaudeBot',
-    'Applebot'
+    'Claude-Web',
+    'PerplexityBot',
+    'Bytespider',
+    'CCBot',
+    'Meta-ExternalAgent',
+    'Amazonbot',
+    'FacebookBot',
+    'Applebot',
   ];
 
   const rules = userAgents.map((ua) => ({
     userAgent: ua,
-    allow: '/',
+    allow: ['/', '/llms.txt', '/llms-full.txt', '/foragents', '/api/foragents'],
     disallow: [
       '/yazar-paneli',         // Yazar kontrol paneli (giriş gerektirir)
       '/editor-paneli',        // Editör kontrol paneli (giriş gerektirir)
-      '/api/',                 // API uç noktaları
       '/_next/',               // Next.js dahili klasörü
-      '/giris-yap',            
-      '/kayit-ol',             
+      '/giris-yap',
+      '/kayit-ol',
+      '/admin-paneli',
+      '/bildirimler',
+      '/ayarlar',
     ],
   }));
 

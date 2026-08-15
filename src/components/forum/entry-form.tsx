@@ -8,12 +8,15 @@ import { Send, EyeOff, Loader2, LogIn } from 'lucide-react';
 import { useAuth } from '@/app/providers';
 import Link from 'next/link';
 
+import type { ForumEntryWithAuthor } from '@/types';
+
 interface EntryFormProps {
   topicId: string;
+  onEntryCreated?: (newEntry: ForumEntryWithAuthor) => void;
 }
 
-export default function EntryForm({ topicId }: EntryFormProps) {
-  const { isAuthenticated, firebaseUser } = useAuth();
+export default function EntryForm({ topicId, onEntryCreated }: EntryFormProps) {
+  const { isAuthenticated, firebaseUser, dbUser } = useAuth();
   const router = useRouter();
   const [content, setContent] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
@@ -26,7 +29,7 @@ export default function EntryForm({ topicId }: EntryFormProps) {
         <p className="text-sm text-muted-foreground">Entry yazmak için giriş yapman gerekiyor.</p>
         <Link
           href="/giris-yap"
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-erciyes-red text-white text-sm font-medium hover:bg-red-800 transition-colors"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-medium hover:bg-brand-primary-hover transition-colors"
         >
           <LogIn className="w-4 h-4" />
           Giriş Yap
@@ -46,7 +49,9 @@ export default function EntryForm({ topicId }: EntryFormProps) {
     setError('');
 
     try {
-      const token = firebaseUser.idToken;
+      const token = typeof (firebaseUser as any)?.getIdToken === 'function'
+        ? await (firebaseUser as any).getIdToken()
+        : (firebaseUser as any)?.idToken;
       const res = await fetch('/api/forum/entry', {
         method: 'POST',
         headers: {
@@ -65,8 +70,27 @@ export default function EntryForm({ topicId }: EntryFormProps) {
         throw new Error(data.error ?? 'Entry gönderilemedi');
       }
 
+      const data = await res.json();
+      const newEntry: ForumEntryWithAuthor = {
+        ...data.entry,
+        author: isAnonymous ? null : {
+          id: dbUser?.id,
+          username: dbUser?.username,
+          display_name: dbUser?.display_name,
+          avatar_url: dbUser?.avatar_url,
+          role: dbUser?.role,
+        },
+        is_anonymous: isAnonymous,
+        likes_count: 0,
+        is_liked: false,
+      };
+
       setContent('');
-      router.refresh(); // Sayfayı yenile
+      if (onEntryCreated) {
+        onEntryCreated(newEntry);
+      } else {
+        router.refresh();
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Bir hata oluştu');
     } finally {
@@ -83,7 +107,7 @@ export default function EntryForm({ topicId }: EntryFormProps) {
         onChange={(e) => setContent(e.target.value)}
         placeholder="Buraya düşüncelerini yaz..."
         rows={4}
-        className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-erciyes-red focus:ring-1 focus:ring-erciyes-red/30 resize-none transition-all font-reading"
+        className="w-full px-4 py-3 rounded-xl bg-secondary border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/30 resize-none transition-all font-reading"
       />
 
       {/* Karakter Sayısı */}
@@ -106,7 +130,7 @@ export default function EntryForm({ topicId }: EntryFormProps) {
           onClick={() => setIsAnonymous(!isAnonymous)}
           className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 ${
             isAnonymous
-              ? 'bg-erciyes-gold/20 text-erciyes-gold border border-erciyes-gold/30'
+              ? 'bg-brand-accent/20 text-brand-accent border border-brand-accent/30'
               : 'text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent'
           }`}
         >
@@ -119,7 +143,7 @@ export default function EntryForm({ topicId }: EntryFormProps) {
           type="submit"
           disabled={isLoading || content.length < 5 || content.length > 2000}
           whileTap={{ scale: 0.97 }}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-erciyes-red text-white text-sm font-medium hover:bg-red-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#991B1B] !text-white shadow-glow-premium border border-white/10 hover:shadow-glow-brand hover:scale-[1.02] active:scale-95 transition-all text-sm font-medium hover:bg-brand-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           Gönder

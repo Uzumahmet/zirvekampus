@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     }
 
     const { data: newCol, error } = await supabaseAdmin
-      .from('koleksiyonlar')
+      .from('collections')
       .insert({
         user_id: userId,
         name: name.trim(),
