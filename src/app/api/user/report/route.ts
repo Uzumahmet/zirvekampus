@@ -4,10 +4,13 @@ import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { extractBearerToken } from '@/lib/utils';
 
+import { rateLimit } from '@/lib/rate-limit';
+
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 // POST /api/user/report
-// Şikayet oluştur
+// Şikayet oluştur (5651 Sayılı Kanun Uyar-Kaldır Bildirimi)
 export async function POST(request: NextRequest) {
   const token = extractBearerToken(request.headers.get('Authorization'));
 
@@ -19,9 +22,15 @@ export async function POST(request: NextRequest) {
     const decoded = await verifyFirebaseToken(token);
     const userId = decoded.uid;
 
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
+    const limitRes = await rateLimit(`${ip}:${userId}`, 'user:report', 10, 15 * 60 * 1000);
+    if (!limitRes.success) {
+      return NextResponse.json({ error: 'Çok fazla bildirim gönderdiniz. Lütfen bir süre bekleyin.' }, { status: 429 });
+    }
+
     const body = await request.json();
     const { contentType, contentId, reason, description } = body as {
-      contentType: 'article' | 'forum_entry' | 'project' | 'gonderi' | 'comment';
+      contentType: 'article' | 'forum_entry' | 'project' | 'gonderi' | 'comment' | 'video' | 'club';
       contentId: string;
       reason: string;
       description?: string;

@@ -5,11 +5,13 @@ import { uploadBufferToR2, type R2Folder } from '@/lib/storage/r2';
 import { rateLimit } from '@/lib/rate-limit';
 import { fileTypeFromBuffer } from 'file-type';
 import { classifyImageServer, classifyVideoServer } from '@/lib/moderation/nsfw-checker-server';
+import DOMPurify from 'isomorphic-dompurify';
 
 export const runtime = 'nodejs';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_VIDEO_SIZE = 200 * 1024 * 1024; // 200MB
+const ALLOWED_FOLDERS = ['posts', 'avatars', 'covers', 'article', 'projects', 'clubs', 'thumbnails', 'spot', 'videos'] as const;
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,7 +56,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
+    let buffer = Buffer.from(await file.arrayBuffer());
+
+    // SVG Sanitization:
+    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+      const rawSvg = buffer.toString('utf-8');
+      const cleanSvg = DOMPurify.sanitize(rawSvg, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+        FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'object', 'embed'],
+        FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'xlink:href'],
+      });
+      buffer = Buffer.from(cleanSvg, 'utf-8');
+    }
 
     // file-type ile dosya içeriğinden gerçek MIME tipini doğrula
     const detectedType = await fileTypeFromBuffer(buffer);
@@ -81,7 +94,7 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-    } else if (file.type.toLowerCase() === 'image/svg+xml') {
+    } else if (file.type.toLowerCase() === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
       // SVG dosyaları düz metin/XML olduğu için file-type binary imzası bulamayabilir
       const svgHead = buffer.toString('utf-8', 0, 500);
       if (!svgHead.includes('<svg') && !svgHead.includes('<?xml')) {
@@ -127,12 +140,10 @@ export async function POST(req: NextRequest) {
 
     // Determine target folder
     let targetFolder: R2Folder = isVideo ? 'videos' : 'posts';
-    if (requestedFolder) {
-      if (['videos', 'posts', 'thumbnails', 'spot', 'avatars', 'covers', 'article', 'clubs', 'projects'].includes(requestedFolder)) {
-        targetFolder = requestedFolder as R2Folder;
-      } else if (requestedFolder === 'editor' || requestedFolder === 'editor-images') {
-        targetFolder = 'article';
-      }
+    if (requestedFolder && (ALLOWED_FOLDERS as readonly string[]).includes(requestedFolder)) {
+      targetFolder = requestedFolder as R2Folder;
+    } else if (requestedFolder === 'editor' || requestedFolder === 'editor-images') {
+      targetFolder = 'article';
     }
 
     const cleanFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');

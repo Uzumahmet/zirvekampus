@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import IdeoraNedirClient from './IdeoraNedirClient';
+import { safeJsonLd } from '@/lib/json-ld';
 
 export const metadata: Metadata = {
   title: 'ideora Nedir? — Öğrenci ve Kampüs Platformu Rehberi',
@@ -31,7 +32,7 @@ export default function IdeoraNedirPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: safeJsonLd({
             '@context': 'https://schema.org',
             '@type': 'FAQPage',
             mainEntity: [

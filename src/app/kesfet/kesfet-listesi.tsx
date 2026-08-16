@@ -166,13 +166,12 @@ export default function KesfetListesi() {
     }
 
     try {
-      const res = await fetch('/api/projects/like', {
+      const res = await fetch(`/api/projects/${itemId}/like`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${firebaseUser.idToken}`,
         },
-        body: JSON.stringify({ projectId: itemId }),
       });
 
       if (res.ok) {

@@ -2,9 +2,16 @@ import { NextResponse } from 'next/server';
 import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import crypto from 'crypto';
 
-const DEVICE_SECRET = process.env.FIREBASE_PROJECT_ID || 'ideora-device-secret-key-2026';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-function createSignedDeviceToken(userId: string): string {
+const DEVICE_SECRET = process.env.DEVICE_AUTH_SECRET || (process.env.NODE_ENV !== 'production' ? 'ideora-dev-secret-only-32bytes-hex' : '');
+
+function createSignedDeviceToken(userId: string): string | null {
+  if (!DEVICE_SECRET) {
+    console.error('[Device Session] DEVICE_AUTH_SECRET is not configured.');
+    return null;
+  }
   const timestamp = Date.now();
   const rawPayload = `${userId}:${timestamp}`;
   const hmac = crypto.createHmac('sha256', DEVICE_SECRET).update(rawPayload).digest('hex');
@@ -23,6 +30,9 @@ export async function POST(request: Request) {
     const userId = decodedToken.uid;
 
     const deviceToken = createSignedDeviceToken(userId);
+    if (!deviceToken) {
+      return NextResponse.json({ error: 'Cihaz oturumu oluşturulamadı.' }, { status: 500 });
+    }
 
     return NextResponse.json({ success: true, deviceToken });
   } catch (error) {

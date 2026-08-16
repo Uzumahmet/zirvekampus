@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Video, Maximize2, ShieldCheck, Rocket, Heart, MessageCircle, Share2 } from 'lucide-react';
 import { HLSPlayer } from './hls-player';
 import { VideoCommentsModal } from './video-comments-modal';
+import KoleksiyonaEkleButonu from '@/components/shared/koleksiyona-ekle-butonu';
 import type { KampüsSpotVideo } from '@/types/video';
 
 import { formatVideoUrl } from '@/lib/utils';
@@ -113,9 +114,9 @@ export const MainFeedVideoCard: React.FC<MainFeedVideoCardProps> = ({ video }) =
             )}
           </div>
 
-          {/* Action Bar (Like, Comment, Share, Projeye Git) */}
+          {/* Action Bar (Like, Comment, Share, Koleksiyona Ekle, Projeye Git) */}
           <div className="pt-2 flex items-center justify-between border-t border-border/60">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={toggleLike}
@@ -135,6 +136,12 @@ export const MainFeedVideoCard: React.FC<MainFeedVideoCardProps> = ({ video }) =
                 <MessageCircle className="w-4.5 h-4.5" />
                 <span>{commentsCount}</span>
               </button>
+
+              <KoleksiyonaEkleButonu
+                itemId={video.id}
+                itemType="video"
+                className="border-0 px-1 py-1 text-muted-foreground hover:text-foreground hover:bg-transparent"
+              />
 
               <button
                 type="button"
@@ -165,7 +172,9 @@ export const MainFeedVideoCard: React.FC<MainFeedVideoCardProps> = ({ video }) =
         videoId={video.id}
         commentsCount={commentsCount}
         onCommentAdded={() => setCommentsCount((prev) => prev + 1)}
+        onCommentDeleted={() => setCommentsCount((prev) => Math.max(0, prev - 1))}
       />
     </>
   );
 };
+

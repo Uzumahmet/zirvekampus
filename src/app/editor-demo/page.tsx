@@ -33,7 +33,7 @@ const INITIAL_CONTENT = `
 <h3>1. VS Code (Monaco) Kod Bloğu Örneği</h3>
 <p>Aşağıdaki bloğa tıkladığınızda gerçek VS Code karanlık teması (<code>#1e1e1e</code>), sözdizimi renklendirmesi ve satır numaraları ile çalışabilirsiniz. <em>En alt satırdayken <strong>Aşağı Ok</strong> tuşuna basarak kod bloğundan çıkabilirsiniz.</em></p>
 
-<div data-type="code-canvas" code="function calculateIdeoraScore(user: { name: string; articlesCount: number }): number {&#10;  console.log('[ideora] ' + user.name + ' kullanicisinin puani hesaplaniyor...');&#10;  return user.articlesCount * 100;&#10;}&#10;&#10;// Test fonksiyonu&#10;const score = calculateIdeoraScore({ name: 'Ahmet Uzum', articlesCount: 15 });&#10;console.log('Hesaplanan Puan:', score);" language="typescript" filename="ideora-score.ts"></div>
+<div data-type="code-canvas" code="function calculateIdeoraScore(user: { name: string; articlesCount: number }): number {&#10;  console.log('[ideora] ' + user.name + ' kullanicisinin puani hesaplaniyor...');&#10;  return user.articlesCount * 100;&#10;}&#10;&#10;// Test fonksiyonu&#10;const score = calculateIdeoraScore({ name: 'Ogrenci', articlesCount: 15 });&#10;console.log('Hesaplanan Puan:', score);" language="typescript" filename="ideora-score.ts"></div>
 
 <div data-type="page-break"></div>
 

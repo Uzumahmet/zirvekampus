@@ -99,6 +99,10 @@ export default function IletisimPage() {
       a: 'Kulüp yönetim kurulunuz adında ideorasocial@gmail.com adresine mail atabilir veya telefon numaramız üzerinden WhatsApp aracılığıyla kulüp bilgilerinizi iletebilirsiniz.',
     },
     {
+      q: 'Telif hakkı veya içerik şikayetlerimi nasıl bildirebilirim (Uyar-Kaldır)?',
+      a: '5651 Sayılı Kanun kapsamındaki Uyar-Kaldır taleplerinizi iletişim formundan "Telif Hakkı & İçerik Şikayeti (Uyar-Kaldır)" kategorisini seçerek veya ideorasocial@gmail.com adresine hak sahipliği belgeleriniz ve içerik bağlantısıyla birlikte iletebilirsiniz. Bildirimler en geç 24 saat içinde değerlendirilerek sonuçlandırılır.',
+    },
+    {
       q: 'Resmi üniversite idaresi ile bir bağınız var mı?',
       a: 'Hayır, ideora tamamen bağımsız bir öğrenci girişimidir. Ders notları, sınav sistemleri (OBİSİS, ERUDEM vb.) ve resmi idari işlemler için lütfen üniversitenizin resmi kanallarını kullanın.',
     },
@@ -175,50 +179,19 @@ export default function IletisimPage() {
                   </p>
                 </div>
 
-                {/* TELEFON & WHATSAPP */}
-                <div className="p-4 rounded-xl border border-border bg-secondary/20 space-y-2 group hover:border-emerald-500/40 transition-colors">
+                {/* RESMİ BİLDİRİM VE HAK İHLALİ */}
+                <div className="p-4 rounded-xl border border-border bg-secondary/20 space-y-2 group hover:border-brand-primary/40 transition-colors">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                      <Phone className="w-4 h-4 text-emerald-500" />
-                      Telefon & WhatsApp
+                      <ShieldAlert className="w-4 h-4 text-brand-primary" />
+                      Yasal Bildirim & Uyar-Kaldır
                     </span>
-                    <button
-                      onClick={() => handleCopy('05422628830', 'phone')}
-                      className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 p-1 rounded-md hover:bg-secondary transition-colors"
-                      title="Numarayı Kopyala"
-                    >
-                      {copiedType === 'phone' ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-500" />
-                          <span className="text-emerald-500 font-medium">Kopyalandı</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Kopyala</span>
-                        </>
-                      )}
-                    </button>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <a
-                      href="tel:05422628830"
-                      className="text-base font-bold text-foreground hover:text-emerald-500 transition-colors"
-                    >
-                      0542 262 88 30
-                    </a>
-                    <a
-                      href="https://wa.me/905422628830"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-xs font-medium hover:bg-emerald-500/20 transition-colors"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      WhatsApp Sohbet
-                    </a>
-                  </div>
+                  <p className="text-xs font-bold text-foreground">
+                    ideorasocial@gmail.com
+                  </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Hızlı mesajlaşma ve telefon aramaları için aktif iletişim hattı.
+                    5651 sayılı Kanun kapsamındaki içerik şikayetleri ve telif hakkı başvuruları için resmi e-posta kanalımız.
                   </p>
                 </div>
 
@@ -248,7 +221,7 @@ export default function IletisimPage() {
             <div className="p-6 rounded-2xl border border-border bg-card/40 space-y-2">
               <h2 className="font-bold text-base text-foreground">Platform Hakkında</h2>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                ideora, Ahmet Can Üzüm tarafından geliştirilen ve işletilen bağımsız bir öğrenci platformudur. Tüm sorularınız ve yasal başvurularınız için: ideorasocial@gmail.com
+                ideora, bağımsız bir geliştirici ekibi tarafından geliştirilen ve işletilen bir öğrenci platformudur. Tüm sorularınız ve yasal başvurularınız için resmi iletişim adresi: ideorasocial@gmail.com
               </p>
             </div>
 
@@ -336,6 +309,7 @@ export default function IletisimPage() {
                           <option value="Genel Bilgi & Öneri">Genel Bilgi & Öneri</option>
                           <option value="Yazar / İçerik Başvurusu">Yazar / İçerik Başvurusu</option>
                           <option value="Kulüp İşbirliği & Etkinlikler">Kulüp İşbirliği & Etkinlikler</option>
+                          <option value="Telif Hakkı & İçerik Şikayeti (Uyar-Kaldır)">Telif Hakkı & İçerik Şikayeti (Uyar-Kaldır)</option>
                           <option value="Teknik Destek & Hata Bildirimi">Teknik Destek & Hata Bildirimi</option>
                           <option value="Sponsorluk & Reklam">Sponsorluk & Reklam</option>
                         </select>

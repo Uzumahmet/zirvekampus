@@ -407,9 +407,8 @@ export default function HakkimizdaClient({ stats, yazarlar }: HakkimizdaClientPr
                 ideora, üniversite öğrencilerinin kendi emeğiyle geliştirdiği <strong>tamamen bağımsız ve %100 ücretsiz bir öğrenci projesidir</strong>. Üniversite Rektörlüğü, dekanlıklar veya herhangi bir resmi idari birim ile <strong>organik, resmi veya hukuki hiçbir bağı bulunmamaktadır</strong>.
               </p>
               <div className="pt-2 text-xs text-muted-foreground flex flex-wrap gap-4 border-t border-rose-500/10">
-                <span>📧 E-Posta: <strong className="text-foreground">ideorasocial@gmail.com</strong></span>
-                <span>📞 Tel / WhatsApp: <strong className="text-foreground">0542 262 88 30</strong></span>
-                <span>👨‍💻 Kurucu / Geliştirici: <strong className="text-foreground">Ahmet Can Üzüm</strong></span>
+                <span>📧 İletişim / Destek: <strong className="text-foreground">ideorasocial@gmail.com</strong></span>
+                <span>👨‍💻 Geliştirici Ekip: <strong className="text-foreground">ideora Bağımsız Geliştirici Topluluğu</strong></span>
               </div>
             </div>
           </div>

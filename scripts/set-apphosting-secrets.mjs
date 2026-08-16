@@ -43,6 +43,7 @@ const secrets = {
   'cloudflare-r2-public-url': env.CLOUDFLARE_R2_PUBLIC_URL,
   'email-user': env.EMAIL_USER,
   'email-pass': env.EMAIL_PASS,
+  'device-auth-secret': env.DEVICE_AUTH_SECRET,
 };
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-secrets-'));

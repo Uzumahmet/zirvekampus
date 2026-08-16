@@ -1,0 +1,339 @@
+ROUTE_METHODS
+src/app/api/admin/applications/route.ts	GET,POST
+src/app/api/admin/email/route.ts	POST
+src/app/api/admin/reports/route.ts	GET,POST
+src/app/api/admin/stats/route.ts	GET
+src/app/api/admin/users/ban/route.ts	POST
+src/app/api/admin/users/route.ts	GET,POST
+src/app/api/ai-summary/route.ts	GET
+src/app/api/article/comments/route.ts	GET,POST,DELETE
+src/app/api/article/route.ts	GET,POST,DELETE
+src/app/api/article/save/route.ts	POST,GET
+src/app/api/articles/[id]/like/route.ts	POST
+src/app/api/auth/device-login/route.ts	POST
+src/app/api/auth/device-session/route.ts	POST,DELETE
+src/app/api/auth/link/route.ts	POST
+src/app/api/auth/me/route.ts	GET
+src/app/api/auth/register-check/route.ts	POST
+src/app/api/auth/register/route.ts	POST
+src/app/api/auth/reset-password-token/route.ts	GET,POST
+src/app/api/auth/resolve/route.ts	GET
+src/app/api/auth/send-code/route.ts	POST
+src/app/api/auth/send-reset-link/route.ts	POST
+src/app/api/auth/switch/route.ts	POST,GET
+src/app/api/auth/verify-code/route.ts	POST
+src/app/api/author/apply/reset/route.ts	POST
+src/app/api/author/apply/route.ts	GET,POST
+src/app/api/author/comments/route.ts	GET
+src/app/api/author/follow/route.ts	POST
+src/app/api/author/like/route.ts	POST
+src/app/api/clubs/[slug]/announcements/route.ts	GET,POST,PUT,DELETE
+src/app/api/clubs/[slug]/events/route.ts	GET,POST,DELETE
+src/app/api/clubs/[slug]/handover/route.ts	GET,POST
+src/app/api/clubs/[slug]/members/route.ts	GET,POST,PUT,DELETE
+src/app/api/clubs/[slug]/projects/route.ts	GET,POST,PUT,DELETE
+src/app/api/clubs/[slug]/recruitments/route.ts	GET,POST,PUT,DELETE
+src/app/api/clubs/[slug]/reports/route.ts	POST
+src/app/api/clubs/[slug]/route.ts	GET,PUT
+src/app/api/clubs/[slug]/teams/route.ts	GET,POST,PUT,DELETE
+src/app/api/clubs/route.ts	GET,POST
+src/app/api/collection/create/route.ts	POST
+src/app/api/collection/detail/route.ts	GET
+src/app/api/collection/item/route.ts	POST
+src/app/api/contributor-invitations/[id]/respond/route.ts	POST
+src/app/api/contributor-invitations/route.ts	GET,POST
+src/app/api/foragents/route.ts	GET
+src/app/api/forum/create/route.ts	POST
+src/app/api/forum/entry/like/route.ts	POST
+src/app/api/forum/entry/route.ts	POST,PUT,DELETE
+src/app/api/forum/save/route.ts	GET,POST
+src/app/api/init-home/route.ts	GET
+src/app/api/kesfet/feed/route.ts	GET
+src/app/api/post/save/route.ts	POST,GET
+src/app/api/projects/[id]/comment/route.ts	POST,PUT,DELETE
+src/app/api/projects/[id]/handover/route.ts	GET,POST,PUT
+src/app/api/projects/[id]/like/route.ts	POST
+src/app/api/projects/[id]/recruitment/route.ts	POST
+src/app/api/projects/[id]/route.ts	GET,PUT,DELETE
+src/app/api/projects/[id]/updates/[updateId]/comment/route.ts	POST,PUT,DELETE
+src/app/api/projects/[id]/updates/[updateId]/feature/route.ts	POST
+src/app/api/projects/[id]/updates/[updateId]/like/route.ts	POST
+src/app/api/projects/[id]/updates/route.ts	POST
+src/app/api/projects/like/route.ts	POST
+src/app/api/projects/route.ts	GET,POST
+src/app/api/search/route.ts	GET
+src/app/api/search/tags/route.ts	GET
+src/app/api/search/users/route.ts	GET
+src/app/api/topics/route.ts	GET
+src/app/api/upload/delete/route.ts	POST
+src/app/api/upload/route.ts	POST
+src/app/api/user/clubs/route.ts	GET
+src/app/api/user/connections/route.ts	GET
+src/app/api/user/notifications/mark-read/route.ts	POST
+src/app/api/user/notifications/route.ts	GET
+src/app/api/user/onboarding/route.ts	POST
+src/app/api/user/posts/route.ts	POST
+src/app/api/user/report/route.ts	POST
+src/app/api/user/repost/route.ts	POST,GET
+src/app/api/user/saved/route.ts	GET
+src/app/api/user/suggestions/route.ts	GET
+src/app/api/user/topics/route.ts	POST,DELETE
+src/app/api/user/update/route.ts	POST
+src/app/api/users/kesfet/route.ts	GET
+src/app/api/users/search/route.ts	GET
+src/app/api/video/[id]/comment/route.ts	GET,POST
+src/app/api/video/presign/route.ts	POST
+src/app/api/video/route.ts	GET,POST,DELETE
+
+CAPABILITY_KEYWORDS
+
+[like]
+src/app/api/article/route.ts
+src/app/api/articles/[id]/like/route.ts
+src/app/api/author/like/route.ts
+src/app/api/clubs/[slug]/events/route.ts
+src/app/api/clubs/[slug]/recruitments/route.ts
+src/app/api/clubs/route.ts
+src/app/api/forum/entry/like/route.ts
+src/app/api/init-home/route.ts
+src/app/api/projects/[id]/like/route.ts
+src/app/api/projects/[id]/route.ts
+src/app/api/projects/[id]/updates/[updateId]/like/route.ts
+src/app/api/projects/[id]/updates/route.ts
+src/app/api/projects/like/route.ts
+src/app/api/projects/route.ts
+src/app/api/search/users/route.ts
+src/app/api/user/notifications/route.ts
+src/app/api/user/saved/route.ts
+src/app/api/users/kesfet/route.ts
+src/app/api/users/search/route.ts
+src/app/api/video/route.ts
+
+[save]
+src/app/api/article/route.ts
+src/app/api/article/save/route.ts
+src/app/api/forum/save/route.ts
+src/app/api/post/save/route.ts
+src/app/api/projects/[id]/route.ts
+src/app/api/user/notifications/route.ts
+src/app/api/user/saved/route.ts
+
+[comment]
+src/app/api/admin/reports/route.ts
+src/app/api/article/comments/route.ts
+src/app/api/article/route.ts
+src/app/api/author/comments/route.ts
+src/app/api/init-home/route.ts
+src/app/api/projects/[id]/comment/route.ts
+src/app/api/projects/[id]/route.ts
+src/app/api/projects/[id]/updates/[updateId]/comment/route.ts
+src/app/api/projects/[id]/updates/route.ts
+src/app/api/projects/route.ts
+src/app/api/user/notifications/route.ts
+src/app/api/user/report/route.ts
+src/app/api/user/saved/route.ts
+src/app/api/video/[id]/comment/route.ts
+src/app/api/video/route.ts
+
+[report]
+src/app/api/admin/reports/route.ts
+src/app/api/admin/stats/route.ts
+src/app/api/article/route.ts
+src/app/api/clubs/[slug]/reports/route.ts
+src/app/api/user/report/route.ts
+
+[share]
+
+[repost]
+src/app/api/projects/[id]/route.ts
+src/app/api/user/repost/route.ts
+
+[create]
+src/app/api/admin/applications/route.ts
+src/app/api/admin/reports/route.ts
+src/app/api/admin/users/route.ts
+src/app/api/ai-summary/route.ts
+src/app/api/article/comments/route.ts
+src/app/api/article/route.ts
+src/app/api/auth/device-login/route.ts
+src/app/api/auth/device-session/route.ts
+src/app/api/auth/register/route.ts
+src/app/api/auth/send-code/route.ts
+src/app/api/auth/send-reset-link/route.ts
+src/app/api/auth/verify-code/route.ts
+src/app/api/author/comments/route.ts
+src/app/api/clubs/[slug]/announcements/route.ts
+src/app/api/clubs/[slug]/events/route.ts
+src/app/api/clubs/[slug]/handover/route.ts
+src/app/api/clubs/[slug]/members/route.ts
+src/app/api/clubs/[slug]/projects/route.ts
+src/app/api/clubs/[slug]/recruitments/route.ts
+src/app/api/clubs/[slug]/teams/route.ts
+src/app/api/clubs/route.ts
+src/app/api/collection/detail/route.ts
+src/app/api/contributor-invitations/route.ts
+src/app/api/forum/create/route.ts
+src/app/api/init-home/route.ts
+src/app/api/kesfet/feed/route.ts
+src/app/api/projects/[id]/handover/route.ts
+src/app/api/projects/[id]/route.ts
+src/app/api/projects/route.ts
+src/app/api/user/notifications/route.ts
+src/app/api/user/repost/route.ts
+src/app/api/user/saved/route.ts
+src/app/api/user/topics/route.ts
+src/app/api/users/kesfet/route.ts
+src/app/api/video/[id]/comment/route.ts
+src/app/api/video/presign/route.ts
+src/app/api/video/route.ts
+
+[update]
+src/app/api/admin/applications/route.ts
+src/app/api/admin/reports/route.ts
+src/app/api/admin/users/ban/route.ts
+src/app/api/admin/users/route.ts
+src/app/api/article/route.ts
+src/app/api/articles/[id]/like/route.ts
+src/app/api/auth/device-login/route.ts
+src/app/api/auth/device-session/route.ts
+src/app/api/auth/me/route.ts
+src/app/api/auth/reset-password-token/route.ts
+src/app/api/auth/verify-code/route.ts
+src/app/api/author/apply/route.ts
+src/app/api/clubs/[slug]/announcements/route.ts
+src/app/api/clubs/[slug]/handover/route.ts
+src/app/api/clubs/[slug]/members/route.ts
+src/app/api/clubs/[slug]/projects/route.ts
+src/app/api/clubs/[slug]/recruitments/route.ts
+src/app/api/clubs/[slug]/route.ts
+src/app/api/clubs/[slug]/teams/route.ts
+src/app/api/contributor-invitations/[id]/respond/route.ts
+src/app/api/contributor-invitations/route.ts
+src/app/api/foragents/route.ts
+src/app/api/forum/entry/route.ts
+src/app/api/projects/[id]/comment/route.ts
+src/app/api/projects/[id]/handover/route.ts
+src/app/api/projects/[id]/like/route.ts
+src/app/api/projects/[id]/route.ts
+src/app/api/projects/[id]/updates/[updateId]/comment/route.ts
+src/app/api/projects/[id]/updates/[updateId]/feature/route.ts
+src/app/api/projects/[id]/updates/[updateId]/like/route.ts
+src/app/api/projects/[id]/updates/route.ts
+src/app/api/projects/like/route.ts
+src/app/api/projects/route.ts
+src/app/api/user/notifications/route.ts
+src/app/api/user/onboarding/route.ts
+src/app/api/user/posts/route.ts
+src/app/api/user/saved/route.ts
+src/app/api/user/update/route.ts
+
+[delete]
+src/app/api/admin/reports/route.ts
+src/app/api/article/comments/route.ts
+src/app/api/article/route.ts
+src/app/api/article/save/route.ts
+src/app/api/articles/[id]/like/route.ts
+src/app/api/auth/link/route.ts
+src/app/api/auth/register/route.ts
+src/app/api/auth/reset-password-token/route.ts
+src/app/api/auth/send-code/route.ts
+src/app/api/auth/send-reset-link/route.ts
+src/app/api/author/apply/reset/route.ts
+src/app/api/author/follow/route.ts
+src/app/api/author/like/route.ts
+src/app/api/clubs/[slug]/announcements/route.ts
+src/app/api/clubs/[slug]/events/route.ts
+src/app/api/clubs/[slug]/members/route.ts
+src/app/api/clubs/[slug]/projects/route.ts
+src/app/api/clubs/[slug]/recruitments/route.ts
+src/app/api/clubs/[slug]/teams/route.ts
+src/app/api/collection/item/route.ts
+src/app/api/forum/create/route.ts
+src/app/api/forum/entry/like/route.ts
+src/app/api/forum/entry/route.ts
+src/app/api/forum/save/route.ts
+src/app/api/post/save/route.ts
+src/app/api/projects/[id]/comment/route.ts
+src/app/api/projects/[id]/like/route.ts
+src/app/api/projects/[id]/route.ts
+src/app/api/projects/[id]/updates/[updateId]/comment/route.ts
+src/app/api/projects/[id]/updates/[updateId]/like/route.ts
+src/app/api/projects/like/route.ts
+src/app/api/projects/route.ts
+src/app/api/upload/delete/route.ts
+src/app/api/user/onboarding/route.ts
+src/app/api/user/repost/route.ts
+src/app/api/user/topics/route.ts
+src/app/api/user/update/route.ts
+src/app/api/video/route.ts
+
+UI_FEATURE_REFERENCES
+src/app/(auth)/giris-yap/page.tsx
+src/app/(auth)/kayit-ol/page.tsx
+src/app/[username]/page.tsx
+src/app/[username]/profil-ana-icerik.tsx
+src/app/admin-paneli/page.tsx
+src/app/ayarlar/cv-bilgileri-form.tsx
+src/app/ayarlar/hesaplar/hesaplar-merkezi.tsx
+src/app/ayarlar/page.tsx
+src/app/basvuru/layout.tsx
+src/app/basvuru/page.tsx
+src/app/bildirimler/layout.tsx
+src/app/bildirimler/page.tsx
+src/app/editor-paneli/page.tsx
+src/app/forum/[topic-slug]/page.tsx
+src/app/forum/page.tsx
+src/app/gizlilik-ve-kvkk/page.tsx
+src/app/gonderi/[id]/gonderi-detay-client.tsx
+src/app/gonderi/[id]/page.tsx
+src/app/hakkimizda/hakkimizda-client.tsx
+src/app/ideora-nedir/IdeoraNedirClient.tsx
+src/app/ideora-nedir/page.tsx
+src/app/iletisim/page.tsx
+src/app/kesfet/kesfet-listesi.tsx
+src/app/kulup/[slug]/kulup-detay-client.tsx
+src/app/kulup/[slug]/yonetim/page.tsx
+src/app/layout.tsx
+src/app/makale/[slug]/page.tsx
+src/app/makale/page.tsx
+src/app/nasil-uye-olunur/NasilUyeOlunurClient.tsx
+src/app/nasil-uye-olunur/page.tsx
+src/app/page.tsx
+src/app/projeler/[id]/page.tsx
+src/app/projeler/[id]/proje-detay-client.tsx
+src/app/projeler/page.tsx
+src/app/providers.tsx
+src/app/sozlesmeler/gizlilik-politikasi/page.tsx
+src/app/sozlesmeler/kullanici-sozlesmesi/page.tsx
+src/app/sozlesmeler/kvkk/page.tsx
+src/app/sozlesmeler/page.tsx
+src/app/sss/page.tsx
+src/app/yazar-paneli/page.tsx
+src/app/yazarlar/page.tsx
+src/components/article/article-interactions.tsx
+src/components/article/makale-kaydet-butonu.tsx
+src/components/auth/save-session-modal.tsx
+src/components/editor/EditorContextMenu.tsx
+src/components/editor/RibbonToolbar.tsx
+src/components/editor/RichTextEditor.tsx
+src/components/editor/nodes/CodeBlockNodeView.tsx
+src/components/editor/nodes/CustomImageNodeView.tsx
+src/components/editor/nodes/ImageStudioModal.tsx
+src/components/editor/nodes/MermaidNodeView.tsx
+src/components/editor/nodes/PageBreakNodeView.tsx
+src/components/editor/nodes/TableFloatingToolbar.tsx
+src/components/forum/entry-form.tsx
+src/components/forum/entry-list.tsx
+src/components/forum/forum-kaydet-butonu.tsx
+src/components/layout/footer.tsx
+src/components/layout/navbar.tsx
+src/components/shared/adaptive-image.tsx
+src/components/shared/global-create-modals.tsx
+src/components/shared/koleksiyona-ekle-butonu.tsx
+src/components/shared/post-create-form.tsx
+src/components/shared/post-detail-modal.tsx
+src/components/shared/post-options-menu.tsx
+src/components/shared/report-modal.tsx
+src/components/shared/repost-modal.tsx
+src/components/video/main-feed-video-card.tsx
+src/components/video/video-comments-modal.tsx

@@ -3,6 +3,9 @@ import { supabaseAdmin } from '@/lib/supabase/server';
 import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { extractBearerToken } from '@/lib/utils';
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
 // GET /api/admin/users — Tüm kullanıcıları listele (Admin/Editör erişimi)
 export async function GET(request: NextRequest) {
   const token = extractBearerToken(request.headers.get('Authorization'));

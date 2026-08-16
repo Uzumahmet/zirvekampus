@@ -78,6 +78,17 @@ const nextConfig = {
     ],
   },
 
+  // 301 Kalıcı Yönlendirmeler (Permanent Redirects)
+  async redirects() {
+    return [
+      {
+        source: '/gizlilik-ve-kvkk',
+        destination: '/sozlesmeler/gizlilik-politikasi',
+        permanent: true,
+      },
+    ];
+  },
+
   // Güvenlik Header'ları & Önbellek Politikaları
   async headers() {
     const isProd = process.env.NODE_ENV === 'production';

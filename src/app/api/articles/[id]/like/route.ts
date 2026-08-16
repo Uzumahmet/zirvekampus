@@ -6,6 +6,7 @@ import { extractBearerToken } from '@/lib/utils';
 import { rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 interface Params {
   params: { id: string };
@@ -89,10 +90,14 @@ export async function POST(request: NextRequest, { params }: Params) {
       .eq('article_id', articleId);
 
     // makaleler tablosundaki likes_count değerini güncelle
-    await supabaseAdmin
+    const { error: updateCountError } = await supabaseAdmin
       .from('articles')
       .update({ likes_count: likeCount ?? 0 })
       .eq('id', articleId);
+
+    if (updateCountError) {
+      console.warn('[Article Like] Failed to update likes_count on articles table:', updateCountError);
+    }
 
     return NextResponse.json({ liked, likes_count: likeCount ?? 0 });
   } catch (err) {

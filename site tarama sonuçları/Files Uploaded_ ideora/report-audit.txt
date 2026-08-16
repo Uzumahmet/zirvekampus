@@ -1,0 +1,282 @@
+REPORT_ROUTES
+src/app/api/admin/reports/route.ts
+src/app/api/clubs/[slug]/reports/route.ts
+src/app/api/user/report/route.ts
+
+REPORT_UI_REFERENCES
+src/app/api/admin/reports/route.ts:9:// GET /api/admin/reports
+src/app/api/admin/reports/route.ts:10:// Şikayetleri listele
+src/app/api/admin/reports/route.ts:37:      .from('reports')
+src/app/api/admin/reports/route.ts:40:        reporter:users!reports_reporter_id_fkey(username, display_name, avatar_url)
+src/app/api/admin/reports/route.ts:48:    const { data: reports, error } = await query.order('created_at', { ascending: false });
+src/app/api/admin/reports/route.ts:52:    // Şikayet edilen içerikleri eşleştirerek doldur
+src/app/api/admin/reports/route.ts:53:    const enrichedReports = await Promise.all(
+src/app/api/admin/reports/route.ts:54:      (reports || []).map(async (report) => {
+src/app/api/admin/reports/route.ts:59:          if (report.content_type === 'article') {
+src/app/api/admin/reports/route.ts:63:              .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:69:          } else if (report.content_type === 'project') {
+src/app/api/admin/reports/route.ts:73:              .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:76:              contentData = { title: data.title, text: data.description, url: `/projeler/${report.content_id}` };
+src/app/api/admin/reports/route.ts:79:          } else if (report.content_type === 'gonderi') {
+src/app/api/admin/reports/route.ts:83:              .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:86:              contentData = { title: 'Gönderi', text: data.description, url: `/gonderi/${report.content_id}` };
+src/app/api/admin/reports/route.ts:89:          } else if (report.content_type === 'forum_entry') {
+src/app/api/admin/reports/route.ts:93:              .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:97:              const threadSlug = entry.forum_threads?.slug || report.content_id;
+src/app/api/admin/reports/route.ts:101:          } else if (report.content_type === 'comment') {
+src/app/api/admin/reports/route.ts:109:              .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:116:                url: `/gonderi/${gYorum.post_id}#comment-${report.content_id}`
+src/app/api/admin/reports/route.ts:127:                .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:133:                  url: `/projeler/${pYorum.project_id}#comment-${report.content_id}`
+src/app/api/admin/reports/route.ts:145:                .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:156:                  url: updateData?.project_id ? `/projeler/${updateData.project_id}#comment-${report.content_id}` : undefined
+src/app/api/admin/reports/route.ts:168:                .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:182:                .eq('id', report.content_id)
+src/app/api/admin/reports/route.ts:193:                  url: artData?.slug ? `/makale/${artData.slug}#comment-${report.content_id}` : undefined
+src/app/api/admin/reports/route.ts:200:          console.warn('[Enrich report detail error]', e);
+src/app/api/admin/reports/route.ts:204:          ...report,
+src/app/api/admin/reports/route.ts:206:          reportedAuthor: authorData
+src/app/api/admin/reports/route.ts:211:    return NextResponse.json({ success: true, reports: enrichedReports });
+src/app/api/admin/reports/route.ts:213:    console.error('[Admin Reports GET Error]', err);
+src/app/api/admin/reports/route.ts:214:    return NextResponse.json({ error: 'Şikayetler yüklenemedi' }, { status: 500 });
+src/app/api/admin/reports/route.ts:218:// POST /api/admin/reports
+src/app/api/admin/reports/route.ts:219:// Şikayeti çöz (reddet veya sil)
+src/app/api/admin/reports/route.ts:241:    const { reportId, action } = body as { reportId: string; action: 'dismiss' | 'resolve' };
+src/app/api/admin/reports/route.ts:243:    if (!reportId || !['dismiss', 'resolve'].includes(action)) {
+src/app/api/admin/reports/route.ts:247:    // Şikayeti bul
+src/app/api/admin/reports/route.ts:248:    const { data: report } = await supabaseAdmin
+src/app/api/admin/reports/route.ts:249:      .from('reports')
+src/app/api/admin/reports/route.ts:251:      .eq('id', reportId)
+src/app/api/admin/reports/route.ts:254:    if (!report) {
+src/app/api/admin/reports/route.ts:255:      return NextResponse.json({ error: 'Şikayet bulunamadı.' }, { status: 404 });
+src/app/api/admin/reports/route.ts:259:      // Şikayeti reddet
+src/app/api/admin/reports/route.ts:261:        .from('reports')
+src/app/api/admin/reports/route.ts:263:        .eq('id', reportId);
+src/app/api/admin/reports/route.ts:265:      return NextResponse.json({ success: true, message: 'Şikayet reddedildi.' });
+src/app/api/admin/reports/route.ts:267:      // İçeriği sil ve şikayeti çözüldü olarak işaretle
+src/app/api/admin/reports/route.ts:268:      const cType = report.content_type;
+src/app/api/admin/reports/route.ts:269:      const cId = report.content_id;
+src/app/api/admin/reports/route.ts:289:        .from('reports')
+src/app/api/admin/reports/route.ts:291:        .eq('id', reportId);
+src/app/api/admin/reports/route.ts:293:      // Aynı content_id'ye sahip diğer tüm bekleyen şikayetleri de çözüldü yap
+src/app/api/admin/reports/route.ts:295:        .from('reports')
+src/app/api/admin/reports/route.ts:300:      return NextResponse.json({ success: true, message: 'İçerik silindi ve şikayet çözüldü.' });
+src/app/api/admin/reports/route.ts:303:    console.error('[Resolve Report Error]', err);
+src/app/api/admin/stats/route.ts:39:      { count: pendingReports },
+src/app/api/admin/stats/route.ts:40:      { count: totalReports }
+src/app/api/admin/stats/route.ts:48:      supabaseAdmin.from('reports').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+src/app/api/admin/stats/route.ts:49:      supabaseAdmin.from('reports').select('*', { count: 'exact', head: true })
+src/app/api/admin/stats/route.ts:61:        pendingReports: pendingReports || 0,
+src/app/api/admin/stats/route.ts:62:        totalReports: totalReports || 0
+src/app/api/user/report/route.ts:9:// POST /api/user/report
+src/app/api/user/report/route.ts:10:// Şikayet oluştur
+src/app/api/user/report/route.ts:34:    const { data: newReport, error: insertError } = await supabaseAdmin
+src/app/api/user/report/route.ts:35:      .from('reports')
+src/app/api/user/report/route.ts:37:        reporter_id: userId,
+src/app/api/user/report/route.ts:49:    return NextResponse.json({ success: true, report: newReport });
+src/app/api/user/report/route.ts:51:    console.error('[Content Report Error]', err);
+src/app/api/user/report/route.ts:52:    return NextResponse.json({ error: 'Şikayet iletilemedi.' }, { status: 500 });
+src/app/api/article/route.ts:429:    await supabaseAdmin.from('reports').delete().eq('content_id', id);
+src/app/api/clubs/[slug]/reports/route.ts:10: * POST /api/clubs/[slug]/reports
+src/app/api/clubs/[slug]/reports/route.ts:12: * Kulüp içi kural ihlallerini veya uygunsuz paylaşımları raporlar.
+src/app/api/clubs/[slug]/reports/route.ts:13: * Sadece kulübün onaylı üyeleri şikayette bulunabilir.
+src/app/api/clubs/[slug]/reports/route.ts:39:    // 2. Raporlayanın onaylı üye olup olmadığını denetle
+src/app/api/clubs/[slug]/reports/route.ts:49:      return NextResponse.json({ error: 'Sadece kulübün resmi onaylı üyeleri şikayette bulunabilir' }, { status: 403 });
+src/app/api/clubs/[slug]/reports/route.ts:56:      return NextResponse.json({ error: 'Şikayet açıklaması en az 10 karakter olmalıdır' }, { status: 400 });
+src/app/api/clubs/[slug]/reports/route.ts:59:    // 3. Şikayeti veritabanına ekle
+src/app/api/clubs/[slug]/reports/route.ts:64:        reporter_id: decoded.uid,
+src/app/api/clubs/[slug]/reports/route.ts:74:      message: 'Şikayetiniz sistem yönetimine başarıyla iletildi. En kısa sürede incelenecektir.',
+src/app/api/clubs/[slug]/reports/route.ts:79:    return NextResponse.json({ error: 'Şikayet iletilemedi' }, { status: 500 });
+src/app/gonderi/[id]/gonderi-detay-client.tsx:44:  const { showConfirm, showAlert, openReportModal } = useModals();
+src/app/gonderi/[id]/gonderi-detay-client.tsx:834:                                      onClick={() => openReportModal('comment', comment.id)}
+src/app/gonderi/[id]/gonderi-detay-client.tsx:836:                                      title="Şikayet Et"
+src/app/page.tsx:107:  const { openPostDetail, openReportModal, showAlert } = useModals();
+src/app/page.tsx:936:                                                onClick={() => openReportModal('comment', comment.id)}
+src/app/page.tsx:938:                                                title="Şikayet Et"
+src/app/page.tsx:1199:                                                onClick={() => openReportModal('comment', comment.id)}
+src/app/page.tsx:1201:                                                title="Şikayet Et"
+src/app/admin-paneli/page.tsx:16:type AdminTab = 'dashboard' | 'basvurular' | 'kullanicilar' | 'raporlar' | 'email';
+src/app/admin-paneli/page.tsx:67:  const [reports, setReports] = useState<Record<string, any>[]>([]);
+src/app/admin-paneli/page.tsx:68:  const [reportsLoading, setReportsLoading] = useState(false);
+src/app/admin-paneli/page.tsx:69:  const [reportsFilter, setReportsFilter] = useState<'pending' | 'resolved' | 'dismissed'>('pending');
+src/app/admin-paneli/page.tsx:70:  const [reportsTypeFilter, setReportsTypeFilter] = useState<string>('all');
+src/app/admin-paneli/page.tsx:199:  const fetchReports = useCallback(async () => {
+src/app/admin-paneli/page.tsx:202:    setReportsLoading(true);
+src/app/admin-paneli/page.tsx:204:      const typeParam = reportsTypeFilter !== 'all' ? `&type=${reportsTypeFilter}` : '';
+src/app/admin-paneli/page.tsx:205:      const res = await fetch(`/api/admin/reports?status=${reportsFilter}${typeParam}`, { headers: { Authorization: `Bearer ${token}` } });
+src/app/admin-paneli/page.tsx:206:      if (res.ok) { const d = await res.json(); setReports(d.reports ?? []); }
+src/app/admin-paneli/page.tsx:208:    finally { setReportsLoading(false); }
+src/app/admin-paneli/page.tsx:209:  }, [getToken, reportsFilter, reportsTypeFilter]);
+src/app/admin-paneli/page.tsx:218:    if (activeTab === 'raporlar') fetchReports();
+src/app/admin-paneli/page.tsx:222:    if (activeTab === 'raporlar') fetchReports();
+src/app/admin-paneli/page.tsx:223:  }, [reportsFilter, reportsTypeFilter]);
+src/app/admin-paneli/page.tsx:274:  // ── Report actions ──
+src/app/admin-paneli/page.tsx:275:  const handleReport = async (reportId: string, action: 'resolve' | 'dismiss') => {
+src/app/admin-paneli/page.tsx:280:        const res = await fetch('/api/admin/reports', {
+src/app/admin-paneli/page.tsx:283:          body: JSON.stringify({ reportId, action })
+src/app/admin-paneli/page.tsx:286:          setReports(prev => prev.filter(r => r.id !== reportId));
+src/app/admin-paneli/page.tsx:287:          setSuccess(action === 'resolve' ? 'Şikayet çözümlendi.' : 'Şikayet reddedildi.');
+src/app/admin-paneli/page.tsx:326:    { id: 'raporlar', label: 'Şikayetler', icon: <Flag className="w-4 h-4" /> },
+src/app/admin-paneli/page.tsx:410:                {tab.id === 'raporlar' && Boolean(stats?.pendingReports) && (
+src/app/admin-paneli/page.tsx:412:                    {stats?.pendingReports}
+src/app/admin-paneli/page.tsx:456:                      <StatCard icon={<Flag className="w-5 h-5" />} label="Bekleyen Şikayetler" value={stats.pendingReports ?? 0} color="bg-destructive" />
+src/app/admin-paneli/page.tsx:474:                          onClick={() => setActiveTab('raporlar')}
+src/app/admin-paneli/page.tsx:479:                            <p className="text-sm font-bold text-foreground">{stats.pendingReports ?? 0} Şikayet</p>
+src/app/admin-paneli/page.tsx:709:            {/* ══ RAPORLAR / ŞİKAYETLER ══ */}
+src/app/admin-paneli/page.tsx:710:            {activeTab === 'raporlar' && (
+src/app/admin-paneli/page.tsx:713:                  <h2 className="text-xl font-black text-foreground">Şikayet Yönetimi</h2>
+src/app/admin-paneli/page.tsx:716:                      value={reportsTypeFilter}
+src/app/admin-paneli/page.tsx:717:                      onChange={e => setReportsTypeFilter(e.target.value)}
+src/app/admin-paneli/page.tsx:732:                          onClick={() => setReportsFilter(f)}
+src/app/admin-paneli/page.tsx:735:                            reportsFilter === f ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+src/app/admin-paneli/page.tsx:745:                {reportsLoading ? (
+src/app/admin-paneli/page.tsx:747:                ) : reports.length === 0 ? (
+src/app/admin-paneli/page.tsx:750:                    <p className="font-medium">Bu filtrede şikayet bulunamadı.</p>
+src/app/admin-paneli/page.tsx:754:                    {reports.map(report => (
+src/app/admin-paneli/page.tsx:755:                      <div key={report.id} className="bg-card border border-border rounded-2xl p-4 space-y-3">
+src/app/admin-paneli/page.tsx:760:                                {REASON_LABELS[report.reason] ?? report.reason}
+src/app/admin-paneli/page.tsx:763:                                {report.content_type}
+src/app/admin-paneli/page.tsx:766:                                {new Date(report.created_at).toLocaleDateString('tr-TR')}
+src/app/admin-paneli/page.tsx:770:                            {report.description && (
+src/app/admin-paneli/page.tsx:771:                              <p className="text-xs text-muted-foreground italic mb-2">"{report.description}"</p>
+src/app/admin-paneli/page.tsx:774:                            {(report.contentDetails || report.content_snippet) && (
+src/app/admin-paneli/page.tsx:776:                                {report.contentDetails?.title && (
+src/app/admin-paneli/page.tsx:777:                                  <p className="text-xs font-bold text-foreground">{report.contentDetails.title}</p>
+src/app/admin-paneli/page.tsx:780:                                  {report.contentDetails?.text || report.content_snippet}
+src/app/admin-paneli/page.tsx:782:                                {report.reportedAuthor && (
+src/app/admin-paneli/page.tsx:784:                                    İçerik Sahibi: <strong className="text-foreground">@{report.reportedAuthor.username ?? report.reportedAuthor.display_name}</strong>
+src/app/admin-paneli/page.tsx:787:                                {report.contentDetails?.url && (
+src/app/admin-paneli/page.tsx:789:                                    href={report.contentDetails.url}
+src/app/admin-paneli/page.tsx:801:                          {report.status === 'pending' && (
+src/app/admin-paneli/page.tsx:804:                                onClick={() => handleReport(report.id, 'dismiss')}
+src/app/admin-paneli/page.tsx:806:                                title="Şikayeti Reddet"
+src/app/admin-paneli/page.tsx:812:                                onClick={() => handleReport(report.id, 'resolve')}
+src/app/admin-paneli/page.tsx:824:                          <span>Şikayet eden: <strong className="text-foreground">@{report.reporter?.username ?? '?'}</strong></span>
+src/app/admin-paneli/page.tsx:825:                          <span>İçerik ID: <code className="font-mono text-brand-primary">{report.content_id?.slice(0, 8)}…</code></span>
+src/app/editor-paneli/page.tsx:16:type EditorTab = 'dashboard' | 'basvurular' | 'kullanicilar' | 'raporlar';
+src/app/editor-paneli/page.tsx:58:  const [reports, setReports] = useState<Record<string, any>[]>([]);
+src/app/editor-paneli/page.tsx:59:  const [reportsLoading, setReportsLoading] = useState(false);
+src/app/editor-paneli/page.tsx:60:  const [reportsFilter, setReportsFilter] = useState<'pending' | 'resolved' | 'dismissed'>('pending');
+src/app/editor-paneli/page.tsx:61:  const [reportsTypeFilter, setReportsTypeFilter] = useState<string>('all');
+src/app/editor-paneli/page.tsx:139:  const fetchReports = useCallback(async () => {
+src/app/editor-paneli/page.tsx:142:    setReportsLoading(true);
+src/app/editor-paneli/page.tsx:144:      const typeParam = reportsTypeFilter !== 'all' ? `&type=${reportsTypeFilter}` : '';
+src/app/editor-paneli/page.tsx:145:      const res = await fetch(`/api/admin/reports?status=${reportsFilter}${typeParam}`, { headers: { Authorization: `Bearer ${token}` } });
+src/app/editor-paneli/page.tsx:148:        setReports(d.reports ?? []);
+src/app/editor-paneli/page.tsx:153:      setReportsLoading(false);
+src/app/editor-paneli/page.tsx:155:  }, [getToken, reportsFilter, reportsTypeFilter]);
+src/app/editor-paneli/page.tsx:169:    if (activeTab === 'raporlar') fetchReports();
+src/app/editor-paneli/page.tsx:170:  }, [activeTab, dbUser, fetchApplications, fetchUsers, fetchReports]);
+src/app/editor-paneli/page.tsx:174:    if (activeTab === 'raporlar') fetchReports();
+src/app/editor-paneli/page.tsx:175:  }, [reportsFilter, reportsTypeFilter, activeTab, dbUser, fetchReports]);
+src/app/editor-paneli/page.tsx:210:  // Report actions
+src/app/editor-paneli/page.tsx:211:  const handleReport = async (reportId: string, action: 'resolve' | 'dismiss') => {
+src/app/editor-paneli/page.tsx:218:        const res = await fetch('/api/admin/reports', {
+src/app/editor-paneli/page.tsx:221:          body: JSON.stringify({ reportId, action })
+src/app/editor-paneli/page.tsx:224:          setReports(prev => prev.filter(r => r.id !== reportId));
+src/app/editor-paneli/page.tsx:225:          setSuccess(action === 'resolve' ? 'Şikayet çözümlendi.' : 'Şikayet reddedildi.');
+src/app/editor-paneli/page.tsx:247:    { id: 'raporlar', label: 'Şikayetler', icon: <Flag className="w-4 h-4" /> },
+src/app/editor-paneli/page.tsx:330:                {tab.id === 'raporlar' && Boolean(stats?.pendingReports) && (
+src/app/editor-paneli/page.tsx:332:                    {stats?.pendingReports}
+src/app/editor-paneli/page.tsx:375:                      <StatCard icon={<Flag className="w-5 h-5" />} label="Bekleyen Şikayetler" value={stats.pendingReports ?? 0} color="bg-destructive" />
+src/app/editor-paneli/page.tsx:393:                          onClick={() => setActiveTab('raporlar')}
+src/app/editor-paneli/page.tsx:398:                            <p className="text-xs font-bold text-foreground">{stats.pendingReports ?? 0} Şikayet</p>
+src/app/editor-paneli/page.tsx:576:            {/* ══ COMPLAINTS / REPORTS ══ */}
+src/app/editor-paneli/page.tsx:577:            {activeTab === 'raporlar' && (
+src/app/editor-paneli/page.tsx:580:                  <h2 className="text-lg font-black text-foreground">Şikayet Yönetimi</h2>
+src/app/editor-paneli/page.tsx:583:                      value={reportsTypeFilter}
+src/app/editor-paneli/page.tsx:584:                      onChange={e => setReportsTypeFilter(e.target.value)}
+src/app/editor-paneli/page.tsx:599:                          onClick={() => setReportsFilter(f)}
+src/app/editor-paneli/page.tsx:602:                            reportsFilter === f ? 'bg-card text-foreground shadow-xs border border-border/60' : 'text-muted-foreground hover:text-foreground'
+src/app/editor-paneli/page.tsx:612:                {reportsLoading ? (
+src/app/editor-paneli/page.tsx:614:                ) : reports.length === 0 ? (
+src/app/editor-paneli/page.tsx:617:                    <p className="font-medium text-xs">Bu kategoride şikayet bulunmamaktadır.</p>
+src/app/editor-paneli/page.tsx:621:                    {reports.map(report => (
+src/app/editor-paneli/page.tsx:622:                      <div key={report.id} className="bg-card border border-border rounded-2xl p-4 space-y-3 shadow-xs">
+src/app/editor-paneli/page.tsx:627:                                {REASON_LABELS[report.reason] ?? report.reason}
+src/app/editor-paneli/page.tsx:630:                                {report.content_type}
+src/app/editor-paneli/page.tsx:633:                                {new Date(report.created_at).toLocaleDateString('tr-TR')}
+src/app/editor-paneli/page.tsx:637:                            {report.description && (
+src/app/editor-paneli/page.tsx:638:                              <p className="text-xs text-muted-foreground italic mb-2">"{report.description}"</p>
+src/app/editor-paneli/page.tsx:641:                            {(report.contentDetails || report.content_snippet) && (
+src/app/editor-paneli/page.tsx:643:                                {report.contentDetails?.title && (
+src/app/editor-paneli/page.tsx:644:                                  <p className="text-xs font-bold text-foreground">{report.contentDetails.title}</p>
+src/app/editor-paneli/page.tsx:647:                                  {report.contentDetails?.text || report.content_snippet}
+src/app/editor-paneli/page.tsx:649:                                {report.reportedAuthor && (
+src/app/editor-paneli/page.tsx:651:                                    İçerik Sahibi: <strong className="text-foreground">@{report.reportedAuthor.username ?? report.reportedAuthor.display_name}</strong>
+src/app/editor-paneli/page.tsx:654:                                {report.contentDetails?.url && (
+src/app/editor-paneli/page.tsx:656:                                    href={report.contentDetails.url}
+src/app/editor-paneli/page.tsx:668:                          {report.status === 'pending' && (
+src/app/editor-paneli/page.tsx:671:                                onClick={() => handleReport(report.id, 'dismiss')}
+src/app/editor-paneli/page.tsx:673:                                title="Şikayeti Reddet"
+src/app/editor-paneli/page.tsx:679:                                onClick={() => handleReport(report.id, 'resolve')}
+src/app/editor-paneli/page.tsx:691:                          <span>Şikayetçi: <strong className="text-foreground">@{report.reporter?.username ?? '?'}</strong></span>
+src/app/editor-paneli/page.tsx:692:                          <span>İçerik ID: <code className="font-mono text-blue-400">{report.content_id?.slice(0, 8)}…</code></span>
+src/app/iletisim/layout.tsx:5:  description: 'ideora ekibiyle iletişime geçin. Öneri, şikâyet ve sorularınız için bize ulaşın.',
+src/app/projeler/[id]/proje-detay-client.tsx:56:  const { openReportModal } = useModals();
+src/app/projeler/[id]/proje-detay-client.tsx:214:                              onClick={() => openReportModal('comment', comment.id)}
+src/app/projeler/[id]/proje-detay-client.tsx:216:                              title="Şikayet Et"
+src/app/[username]/profil-ana-icerik.tsx:77:  const { openPostDetail, showConfirm, showAlert, openReportModal, openRepostModal } = useModals();
+src/components/article/article-interactions.tsx:39:  const { openReportModal } = useModals();
+src/components/article/article-interactions.tsx:344:                        onClick={() => openReportModal('comment', c.id)}
+src/components/article/article-interactions.tsx:346:                        title="Şikayet Et"
+src/components/forum/entry-list.tsx:113:  const { showConfirm, showAlert, openReportModal } = useModals();
+src/components/forum/entry-list.tsx:373:                    {/* Düzenle / Sil / Şikayet Aksiyon Butonları */}
+src/components/forum/entry-list.tsx:406:                          onClick={() => openReportModal('forum_entry', entry.id)}
+src/components/forum/entry-list.tsx:408:                          title="Şikayet Et"
+src/components/shared/post-detail-modal.tsx:66:  const { openReportModal } = useModals();
+src/components/shared/post-detail-modal.tsx:807:                                      onClick={() => openReportModal('comment', comment.id)}
+src/components/shared/post-detail-modal.tsx:809:                                      title="Şikayet Et"
+src/components/shared/post-options-menu.tsx:69:  const { openReportModal, openPostDetail } = useModals();
+src/components/shared/post-options-menu.tsx:104:  // 1. Şikayet Et
+src/components/shared/post-options-menu.tsx:105:  const handleReport = () => {
+src/components/shared/post-options-menu.tsx:107:    openReportModal(isProject ? 'project' : isArticle ? 'article' : 'gonderi', post.id);
+src/components/shared/post-options-menu.tsx:239:            {/* 1. Şikayet Et (Red) */}
+src/components/shared/post-options-menu.tsx:242:              onClick={handleReport}
+src/components/shared/post-options-menu.tsx:246:              <span>Şikayet Et</span>
+src/components/shared/report-modal.tsx:8:interface ReportModalProps {
+src/components/shared/report-modal.tsx:14:const REPORT_REASONS = [
+src/components/shared/report-modal.tsx:23:export default function ReportModal({ contentType, contentId, onClose }: ReportModalProps) {
+src/components/shared/report-modal.tsx:27:  const [selectedReason, setSelectedReason] = useState(REPORT_REASONS[0].value);
+src/components/shared/report-modal.tsx:45:      showAlert('Hata', 'Şikayet etmek için önce giriş yapmalısınız.');
+src/components/shared/report-modal.tsx:52:      const res = await fetch('/api/user/report', {
+src/components/shared/report-modal.tsx:67:        showAlert('Başarılı', 'Şikayetiniz sistem yönetimine iletildi. Teşekkür ederiz.');
+src/components/shared/report-modal.tsx:71:        showAlert('Hata', data.error || 'Şikayet iletilemedi.');
+src/components/shared/report-modal.tsx:97:          <h2 className="text-base font-black text-foreground">İçeriği Şikayet Et</h2>
+src/components/shared/report-modal.tsx:101:          Eğer bu içeriğin topluluk kurallarını ihlal ettiğini düşünüyorsanız şikayet edebilirsiniz. Platform yönetimi en kısa sürede inceleyecektir.
+src/components/shared/report-modal.tsx:106:            <label className="block text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground">Şikayet Nedeni</label>
+src/components/shared/report-modal.tsx:108:              {REPORT_REASONS.map((reason) => (
+src/components/shared/report-modal.tsx:155:                'Şikayet Et'
+src/components/video/video-comments-modal.tsx:37:  const { openReportModal } = useModals();
+src/components/video/video-comments-modal.tsx:162:                          onClick={() => openReportModal('comment', comment.id)}
+src/components/video/video-comments-modal.tsx:164:                          title="Şikayet Et"
+
+REPORT_TYPE_REFERENCES
+src/app/api/user/report/route.ts:9:// POST /api/user/report
+src/app/api/user/report/route.ts:23:    const { contentType, contentId, reason, description } = body as {
+src/app/api/user/report/route.ts:24:      contentType: 'article' | 'forum_entry' | 'project' | 'gonderi' | 'comment';
+src/app/api/user/report/route.ts:25:      contentId: string;
+src/app/api/user/report/route.ts:30:    if (!contentType || !contentId || !reason) {
+src/app/api/user/report/route.ts:34:    const { data: newReport, error: insertError } = await supabaseAdmin
+src/app/api/user/report/route.ts:35:      .from('reports')
+src/app/api/user/report/route.ts:37:        reporter_id: userId,
+src/app/api/user/report/route.ts:38:        content_type: contentType,
+src/app/api/user/report/route.ts:39:        content_id: contentId,
+src/app/api/user/report/route.ts:49:    return NextResponse.json({ success: true, report: newReport });
+src/app/api/user/report/route.ts:51:    console.error('[Content Report Error]', err);
+src/components/shared/post-detail-modal.tsx:66:  const { openReportModal } = useModals();
+src/components/shared/post-detail-modal.tsx:807:                                      onClick={() => openReportModal('comment', comment.id)}
+src/components/shared/post-options-menu.tsx:69:  const { openReportModal, openPostDetail } = useModals();
+src/components/shared/post-options-menu.tsx:105:  const handleReport = () => {
+src/components/shared/post-options-menu.tsx:107:    openReportModal(isProject ? 'project' : isArticle ? 'article' : 'gonderi', post.id);
+src/components/shared/post-options-menu.tsx:242:              onClick={handleReport}
+src/components/shared/report-modal.tsx:8:interface ReportModalProps {
+src/components/shared/report-modal.tsx:9:  contentType: 'article' | 'forum_entry' | 'project' | 'gonderi' | 'comment';
+src/components/shared/report-modal.tsx:10:  contentId: string;
+src/components/shared/report-modal.tsx:14:const REPORT_REASONS = [
+src/components/shared/report-modal.tsx:23:export default function ReportModal({ contentType, contentId, onClose }: ReportModalProps) {
+src/components/shared/report-modal.tsx:27:  const [selectedReason, setSelectedReason] = useState(REPORT_REASONS[0].value);
+src/components/shared/report-modal.tsx:52:      const res = await fetch('/api/user/report', {
+src/components/shared/report-modal.tsx:59:          contentType,
+src/components/shared/report-modal.tsx:60:          contentId,
+src/components/shared/report-modal.tsx:108:              {REPORT_REASONS.map((reason) => (

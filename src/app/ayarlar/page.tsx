@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition } from 'react';
 import { useAuth } from '@/app/providers';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 import { useRouter } from 'next/navigation';
-import { User, ShieldCheck, Loader2, Save, Sparkles, Check, AlertCircle, KeyRound, Chrome, Phone, Mail, Trash2, CheckCircle2, Info, FileText } from 'lucide-react';
+import { User, ShieldCheck, Loader2, Save, Sparkles, Check, AlertCircle, KeyRound, Chrome, Phone, Mail, Trash2, CheckCircle2, Info, FileText, Scale, HelpCircle, BookOpen, ExternalLink, Shield } from 'lucide-react';
 import HesaplarMerkezi from './hesaplar/hesaplar-merkezi';
 import CvBilgileriForm from './cv-bilgileri-form';
 import { cn } from '@/lib/utils';
@@ -46,8 +46,8 @@ export default function AyarlarPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
 
-  // Tab: 'profile' (Profil Ayarları), 'security' (Hesaplar & Güvenlik), 'login_methods' (Giriş Yöntemleri), 'cv_bilgileri' (CV Bilgileri)
-  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'login_methods' | 'cv_bilgileri'>('profile');
+  // Tab: 'profile' (Profil Ayarları), 'security' (Hesaplar & Güvenlik), 'login_methods' (Giriş Yöntemleri), 'cv_bilgileri' (CV Bilgileri), 'legal_help' (Sözleşmeler ve Yardım)
+  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'login_methods' | 'cv_bilgileri' | 'legal_help'>('profile');
 
   // Giriş Yöntemleri Eyaletleri
   const [schoolEmailPrefix, setSchoolEmailPrefix] = useState('');
@@ -583,6 +583,19 @@ export default function AyarlarPage() {
               CV & Özgeçmiş
             </button>
           )}
+
+          <button
+            onClick={() => setActiveTab('legal_help')}
+            className={cn(
+              'w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left',
+              activeTab === 'legal_help'
+                ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/10 shadow-sm'
+                : 'text-muted-foreground hover:text-foreground hover:bg-secondary/40'
+            )}
+          >
+            <Scale className="w-4.5 h-4.5" />
+            Sözleşmeler & Yardım
+          </button>
         </div>
 
         {/* SAĞ: Form ve İçerik Alanı - 9 Sütun */}
@@ -1173,6 +1186,163 @@ export default function AyarlarPage() {
           {/* TAB 4: CV & ÖZGEÇMİŞ BİLGİLERİ */}
           {activeTab === 'cv_bilgileri' && dbUser?.role === 'admin' && (
             <CvBilgileriForm dbUser={dbUser} />
+          )}
+
+          {/* TAB 5: SÖZLEŞMELER, KVKK & YARDIM MERKEZİ */}
+          {activeTab === 'legal_help' && (
+            <div className="space-y-6">
+              <div className="p-6 bg-card border border-border rounded-3xl space-y-6 shadow-sm">
+                <div>
+                  <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                    <Scale className="w-5 h-5 text-brand-primary" /> Yasal Sözleşmeler & Politikalar
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ideora platformu kullanım kuralları, veri güvenliği standartları ve yasal haklarınız.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <Link
+                    href="/sozlesmeler/kullanici-sozlesmesi"
+                    className="p-4 rounded-2xl border border-border bg-secondary/20 hover:bg-secondary/50 hover:border-brand-primary/30 transition-all flex items-start gap-3 group"
+                  >
+                    <div className="p-2.5 rounded-xl bg-brand-primary/10 text-brand-primary shrink-0 group-hover:scale-105 transition-transform">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-foreground">Kullanıcı Sözleşmesi</h3>
+                        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                        Platform kullanım şartları, topluluk kuralları ve üyelik hakları.
+                      </p>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/sozlesmeler/kvkk"
+                    className="p-4 rounded-2xl border border-border bg-secondary/20 hover:bg-secondary/50 hover:border-brand-primary/30 transition-all flex items-start gap-3 group"
+                  >
+                    <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0 group-hover:scale-105 transition-transform">
+                      <Shield className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-foreground">KVKK Aydınlatma Metni</h3>
+                        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                        6698 sayılı Kanun kapsamında kişisel verilerinizin işlenme ve korunma ilkeleri.
+                      </p>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/sozlesmeler/gizlilik-politikasi"
+                    className="p-4 rounded-2xl border border-border bg-secondary/20 hover:bg-secondary/50 hover:border-brand-primary/30 transition-all flex items-start gap-3 group"
+                  >
+                    <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-500 shrink-0 group-hover:scale-105 transition-transform">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-foreground">Gizlilik Politikası</h3>
+                        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                        Çerez yönetimi, oturum güvenliği ve veri saklama prosedürleri.
+                      </p>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/sozlesmeler"
+                    className="p-4 rounded-2xl border border-border bg-secondary/20 hover:bg-secondary/50 hover:border-brand-primary/30 transition-all flex items-start gap-3 group"
+                  >
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 shrink-0 group-hover:scale-105 transition-transform">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-foreground">Sözleşmeler Portalı</h3>
+                        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                        Tüm yasal belgelerin ve resmi taahhütlerin tek merkezden incelenmesi.
+                      </p>
+                    </div>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="p-6 bg-card border border-border rounded-3xl space-y-6 shadow-sm">
+                <div>
+                  <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                    <HelpCircle className="w-5 h-5 text-brand-primary" /> Yardım & Destek Masası
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Platform kullanımı, sorularınız, geri bildirimleriniz ve içerik şikayetleri.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <Link
+                    href="/sss"
+                    className="p-4 rounded-2xl border border-border bg-secondary/20 hover:bg-secondary/50 transition-all flex flex-col justify-between group"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-sm font-bold text-foreground">Sıkça Sorulan Sorular</h3>
+                      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      Hesap açma, kulüp onayları, yazar başvurusu ve merak edilen tüm sorular.
+                    </p>
+                  </Link>
+
+                  <Link
+                    href="/iletisim"
+                    className="p-4 rounded-2xl border border-border bg-secondary/20 hover:bg-secondary/50 transition-all flex flex-col justify-between group"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-sm font-bold text-foreground">İletişim & Geri Bildirim</h3>
+                      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      Ekibimizle doğrudan iletişime geçin veya teknik hata bildiriminde bulunun.
+                    </p>
+                  </Link>
+
+                  <Link
+                    href="/hakkimizda"
+                    className="p-4 rounded-2xl border border-border bg-secondary/20 hover:bg-secondary/50 transition-all flex flex-col justify-between group"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-sm font-bold text-foreground">Hakkımızda</h3>
+                      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      ideora&apos;nın vizyonu, bağımsız öğrenci platformu ilkeleri ve hedefleri.
+                    </p>
+                  </Link>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-brand-primary/5 border border-brand-primary/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                  <div>
+                    <p className="font-bold text-foreground">Telif Hakkı & İçerik Kaldırma Talepleri (5651 Uyar-Kaldır)</p>
+                    <p className="text-muted-foreground text-[11px] mt-0.5">
+                      Hak ihlali bildirimlerinizi resmi iletişim kanalımıza iletebilirsiniz: <strong className="text-foreground">ideorasocial@gmail.com</strong>
+                    </p>
+                  </div>
+                  <Link
+                    href="/iletisim"
+                    className="px-3.5 py-1.5 rounded-xl bg-brand-primary text-white font-bold text-[11px] hover:bg-brand-primary-hover transition-colors shrink-0"
+                  >
+                    Talep Oluştur
+                  </Link>
+                </div>
+              </div>
+            </div>
           )}
 
         </div>

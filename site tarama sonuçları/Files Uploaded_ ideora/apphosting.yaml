@@ -1,0 +1,52 @@
+runConfig:
+  minInstances: 0
+  maxInstances: 10
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  - variable: NEXT_PUBLIC_APP_URL
+    value: "https://ideora.com.tr"
+  - variable: NEXT_PUBLIC_SUPABASE_URL
+    value: "https://lgntnqhgimnqmgxgoqca.supabase.co"
+  - variable: NEXT_PUBLIC_SUPABASE_ANON_KEY
+    value: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxnbnRucWhnaW1ucW1neGdvcWNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxOTY5MzYsImV4cCI6MjA5Nzc3MjkzNn0.i2CK8D-TaxsBeVB1d_o0k-AyqLpjPD_0uqIo5hRSBR8"
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: "AIzaSyBTaJbL8HglPIvYA5D9jUVFedNgm2Begjc"
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: "ideora-2026.firebaseapp.com"
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: "ideora-2026"
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: "ideora-2026.firebasestorage.app"
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "61555247292"
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:61555247292:web:cfb17d0a1567bbd15268b9"
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: "G-9BKBG86F8J"
+  - variable: SUPABASE_SERVICE_ROLE_KEY
+    secret: supabase-service-role-key
+  - variable: FIREBASE_PROJECT_ID
+    secret: firebase-project-id
+  - variable: FIREBASE_CLIENT_EMAIL
+    secret: firebase-client-email
+  - variable: FIREBASE_PRIVATE_KEY
+    secret: firebase-private-key
+  - variable: GEMINI_API_KEY
+    secret: gemini-api-key
+  - variable: CLOUDFLARE_R2_ACCOUNT_ID
+    secret: cloudflare-r2-account-id
+  - variable: CLOUDFLARE_R2_ACCESS_KEY_ID
+    secret: cloudflare-r2-access-key-id
+  - variable: CLOUDFLARE_R2_SECRET_ACCESS_KEY
+    secret: cloudflare-r2-secret-access-key
+  - variable: CLOUDFLARE_R2_BUCKET_NAME
+    secret: cloudflare-r2-bucket-name
+  - variable: CLOUDFLARE_R2_PUBLIC_URL
+    secret: cloudflare-r2-public-url
+  - variable: EMAIL_USER
+    secret: email-user
+  - variable: EMAIL_PASS
+    secret: email-pass

@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 interface KoleksiyonaEkleButonuProps {
   itemId: string;
-  itemType: 'article' | 'forum';
+  itemType: 'article' | 'forum' | 'video' | 'project' | 'post' | string;
   className?: string;
 }
 

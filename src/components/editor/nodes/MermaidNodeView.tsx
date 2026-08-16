@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { NodeViewWrapper, NodeViewProps } from '@tiptap/react';
+import DOMPurify from 'isomorphic-dompurify';
 import {
   GitFork,
   Edit3,
@@ -59,7 +60,7 @@ export default function MermaidNodeView(props: NodeViewProps) {
       mermaid.initialize({
         startOnLoad: false,
         theme: 'dark',
-        securityLevel: 'loose',
+        securityLevel: 'strict',
         fontFamily: 'Inter, system-ui, sans-serif',
         themeVariables: {
           darkMode: true,
@@ -91,9 +92,10 @@ export default function MermaidNodeView(props: NodeViewProps) {
         const mermaid = (await import('mermaid')).default;
         const uniqueId = `mermaid-svg-${Math.random().toString(36).substring(2, 9)}`;
         const { svg } = await mermaid.render(uniqueId, code);
+        const sanitizedSvg = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } });
 
         if (isMounted) {
-          setSvgContent(svg);
+          setSvgContent(sanitizedSvg);
         }
       } catch (err: unknown) {
         console.warn('[Mermaid Render Warning]:', err);

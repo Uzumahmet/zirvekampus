@@ -1,27 +1,29 @@
 import { supabaseAdmin } from '@/lib/supabase/server';
 
 export async function rateLimit(
-  ip: string,
-  endpoint: string,
+  identifier: string,
+  action: string = 'default',
   limit: number = 5,
-  windowMs: number = 15 * 60 * 1000
+  windowMs: number = 15 * 60 * 1000,
+  options: { failClosed?: boolean } = {}
 ): Promise<{ success: boolean; remaining: number; resetTime: number }> {
   const now = Date.now();
   const windowStart = new Date(now - windowMs).toISOString();
-  const identifier = `${ip}:${endpoint}`;
+  const fullKey = `${identifier}:${action}`;
 
   try {
-    // Pencere içindeki istek sayısını say
     const { count, error: countError } = await supabaseAdmin
       .from('rate_limits')
       .select('*', { count: 'exact', head: true })
-      .eq('identifier', identifier)
+      .eq('identifier', fullKey)
       .gte('created_at', windowStart);
 
     if (countError) {
-      console.error('[RateLimit] DB sorgu hatası:', countError);
-      // DB hatası durumunda isteği engelleme (fail-open)
-      return { success: true, remaining: limit, resetTime: now + windowMs };
+      console.error('[RateLimit DB Error]:', countError.message);
+      if (options.failClosed) {
+        return { success: false, remaining: 0, resetTime: now + windowMs };
+      }
+      return { success: true, remaining: 1, resetTime: now + windowMs };
     }
 
     const currentCount = count || 0;
@@ -30,18 +32,18 @@ export async function rateLimit(
       return { success: false, remaining: 0, resetTime: now + windowMs };
     }
 
-    // Bu isteği kaydet
-    const { error: insertError } = await supabaseAdmin
-      .from('rate_limits')
-      .insert({ identifier, created_at: new Date().toISOString() });
-
-    if (insertError) {
-      console.error('[RateLimit] DB insert hatası:', insertError);
-    }
+    await supabaseAdmin.from('rate_limits').insert({
+      identifier: fullKey,
+      action,
+      created_at: new Date().toISOString()
+    });
 
     return { success: true, remaining: limit - currentCount - 1, resetTime: now + windowMs };
   } catch (err) {
-    console.error('[RateLimit] Beklenmeyen hata:', err);
+    console.error('[RateLimit Exception]:', err);
+    if (options.failClosed) {
+      return { success: false, remaining: 0, resetTime: now + windowMs };
+    }
     return { success: true, remaining: limit, resetTime: now + windowMs };
   }
 }

@@ -1,63 +1,27 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { verifyFirebaseToken } from '@/lib/firebase/admin';
-import { supabaseAdmin } from '@/lib/supabase/server';
-import { extractBearerToken } from '@/lib/utils';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
- * POST /api/author/like
- * ───────────────────────
- * Yazarı beğenme / beğeniyi geri alma (toggle).
- * Body: { yazarId: string }
- * Yanıt: { liked: boolean }
+ * POST /api/author/like (LEGACY)
+ * ──────────────────────────────
+ * Redirects legacy POST /api/author/like to POST /api/author/[id]/like
  */
 export async function POST(request: NextRequest) {
-  const token = extractBearerToken(request.headers.get('Authorization'));
-  if (!token) {
-    return NextResponse.json({ error: 'Yetkisiz' }, { status: 401 });
-  }
-
   try {
-    const decoded = await verifyFirebaseToken(token);
-    const { yazarId } = await request.json();
+    const body = await request.clone().json().catch(() => ({}));
+    const authorId = body.yazarId || body.authorId || body.id;
 
-    if (!yazarId || typeof yazarId !== 'string') {
+    if (!authorId || typeof authorId !== 'string') {
       return NextResponse.json({ error: 'Geçersiz yazarId' }, { status: 400 });
     }
 
-    if (decoded.uid === yazarId) {
-      return NextResponse.json({ error: 'Kendinizi beğenemezsiniz' }, { status: 400 });
-    }
-
-    // Mevcut beğeni kaydını kontrol et
-    const { data: existingLike } = await supabaseAdmin
-      .from('user_likes')
-      .select('user_id')
-      .eq('user_id', decoded.uid)
-      .eq('author_id', yazarId)
-      .single();
-
-    if (existingLike) {
-      // Beğeniyi geri al
-      await supabaseAdmin
-        .from('user_likes')
-        .delete()
-        .eq('user_id', decoded.uid)
-        .eq('author_id', yazarId);
-
-      return NextResponse.json({ liked: false });
-    } else {
-      // Beğen
-      await supabaseAdmin
-        .from('user_likes')
-        .insert({ user_id: decoded.uid, author_id: yazarId });
-
-      return NextResponse.json({ liked: true });
-    }
+    const url = new URL(`/api/author/${encodeURIComponent(authorId)}/like`, request.url);
+    return NextResponse.redirect(url, 307);
   } catch (err) {
-    console.error('[Author Like API] Hata:', err);
+    console.error('[Author Like Legacy Redirect Error]', err);
     return NextResponse.json({ error: 'İşlem başarısız' }, { status: 500 });
   }
 }

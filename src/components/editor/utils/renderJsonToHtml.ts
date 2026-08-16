@@ -170,7 +170,7 @@ function convertNodeToHtml(node: ArticleNode | ArticleNode[] | null | undefined)
         ? ` transform: rotate(${node.attrs.rotation || 0}deg) scaleX(${node.attrs.flipH ? -1 : 1}) scaleY(${node.attrs.flipV ? -1 : 1});`
         : '';
 
-      return `<figure class="custom-image image-frame-${borderStyle}" data-alignment="${alignment}" style="width: ${width}; max-width: 100%; ${floatStyle}"><img src="${src}" alt="${escapeHtml(alt)}" style="${filterCss}${transformCss}" />${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`;
+      return `<figure class="custom-image image-frame-${borderStyle}" data-alignment="${alignment}" style="width: ${width}; max-width: 100%; ${floatStyle}"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" style="${filterCss}${transformCss}" />${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`;
     }
     case 'mermaidDiagram': {
       const code = node.attrs?.code || '';

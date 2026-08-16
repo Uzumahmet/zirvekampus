@@ -91,12 +91,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     },
     {
-      url: `${appUrl}/gizlilik-ve-kvkk`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
-    {
       url: `${appUrl}/iletisim`,
       lastModified: new Date(),
       changeFrequency: 'monthly',

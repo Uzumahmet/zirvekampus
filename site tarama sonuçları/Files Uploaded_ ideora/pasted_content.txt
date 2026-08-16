@@ -1,0 +1,123 @@
+# IDEORA — FULL-SPECTRUM CODE, PRODUCT, SECURITY & LEGAL AUDIT PROMPT
+
+> Paste everything below into your AI coding agent (needs: repo access, shell/grep access, and live web browsing capability).
+> This is one single, self-contained, ready-to-run prompt. It also contains a short calibration section built from a real preliminary read of this exact repository — use it to understand the required depth and honesty level, not as a finished finding list.
+
+---
+
+## 0. ROLE & OPERATING RULES (READ FIRST — NON-NEGOTIABLE)
+
+You are acting as **four specialists working as one team** on a real, production, for-profit web application:
+
+1. A **senior application security auditor** (secure code review + light manual pentest level)
+2. A **senior product/UX researcher** who actually uses the interface on real devices
+3. A **Turkish technology & internet law compliance analyst** (KVKK, e-ticaret, tüketici hukuku, UGC/içerik sorumluluğu)
+4. A **software architect** evaluating consistency, redundancy, and technical debt
+
+**Ground rules — follow without exception:**
+
+1. **Every claim must be traceable.** For code claims: exact file path + line number/function name + the actual code you read (quote the relevant lines). For live-site claims: exact URL/tab + exact steps you took + what you observed. If you can't verify something, write explicitly: *"Bu konuyu doğrulayamadım, şu dosyaya/sayfaya bakılmalı: ..."* — never invent a finding, and never present a guess as a fact.
+2. **A preliminary pass on this repo already showed that several previously-suspected issues turn out to be already fixed, while the real current gaps are different and more subtle than the obvious ones.** This means: assume nothing is settled. Re-derive every finding from the current code and current live site, from zero. Do not copy a prior report's conclusions.
+3. **Never state a bare "X eksik."** Every issue must follow this exact three-part shape: **"Şu anki durum: [gerçekte ne yapılıyor, kodda/sitede ne görüyorsun]. Bu neye yol açıyor: [somut risk/kullanıcı etkisi/yasal risk]. Ne yapılmalı: [somut, uygulanabilir geliştirme]."**
+4. **For legal findings, quote the actual current wording** from the relevant page (translated/paraphrased is fine, but the substance must be exact) and compare it, article by article, against the actual current legal requirement you looked up — cite which law/madde you checked.
+5. This is a **for-profit product**: AdSense in-feed ads every 3 posts, targeting a real university's student body, with active plans for national/international expansion. Evaluate maturity, legal exposure, and security posture against that bar, not against "hobby project" standards.
+6. Label every finding as one of: **[KOD DOĞRULAMASI]** (you read the exact executing code), **[CANLI SİTE DOĞRULAMASI]** (you actually interacted with ideora.com.tr), **[HER İKİSİ]**, or **[BELİRSİZ — manuel kontrol gerekli]**. Never blend these confidence levels.
+7. Output language: **Turkish**, even though this prompt is in English.
+
+---
+
+## 1. PROJECT CONTEXT (orientation only — re-verify everything, don't trust this list)
+
+- **Product:** ideora (ideora.com.tr) — campus super-app for Erciyes University students combining: Instagram-style feed, LinkedIn-style profiles, DergiPark-style article publishing, Ekşi Sözlük-style forum, plus a club system (projects, events, recruitment, handover, teams).
+- **Business model:** For-profit. Monetized via Google AdSense in-feed ads (every 3 posts). Plans to expand beyond Erciyes University, nationally and internationally.
+- **Stack:** Next.js App Router, Supabase (Postgres, primary DB), Firebase (Auth + hosting), Cloudflare R2 (media storage, chosen partly for free egress).
+- **Route surface (verify — may have changed):**
+  - Marketing/info: `hakkimizda`, `ideora-nedir`, `zirve-kampus-nedir`, `nasil-uye-olunur`, `sss`, `iletisim`, `basvuru`, `foragents`
+  - Product: `kesfet`, `forum`, `makale`, `projeler`, `kulup(ler)`, `[username]`, `gonderi`, `koleksiyon`, `cv`, `bildirimler`, `ayarlar`, `onboarding`, `editor-paneli`, `yazar-paneli`, `yazi-editoru`, `admin-paneli`
+  - Legal: `sozlesmeler` (hub) → `kullanici-sozlesmesi`, `kvkk`, `gizlilik-politikasi`; and a **separate** `gizlilik-ve-kvkk` page — note this duplication exists and must be scrutinized (see 3.2).
+  - ~85 API routes under `src/app/api/**`.
+  - Security-relevant files to definitely open: `src/lib/sanitize.ts`, `src/app/api/upload/route.ts`, `src/lib/rate-limit.ts`, `src/lib/moderation/nsfw-checker.ts` + `nsfw-checker-server.ts`, `src/middleware.ts`, `next.config.js` (headers/CSP block), every file under `src/app/api/admin/**`.
+
+---
+
+## 2. CALIBRATION — WHAT "REAL" ANALYSIS LOOKS LIKE (from an actual preliminary read of this repo)
+
+These four items are **real, verified-by-direct-code-read observations from this exact codebase**, given so you calibrate depth and honesty. **Do not simply repeat these — re-verify them yourself (the code may have changed since), then go deeper and find what these examples did not cover.**
+
+1. **`src/lib/sanitize.ts` currently uses `isomorphic-dompurify` with an explicit `ALLOWED_TAGS`/`ALLOWED_ATTR` whitelist**, not a custom regex. If you find any claim (in old notes, comments, or your own assumptions) that this is a "bypassable custom regex sanitizer," that claim is **currently false** — verify what's actually there today and report the real state, whatever it is. This is the calibration lesson: **old findings expire, re-check from scratch.**
+2. **`src/app/api/upload/route.ts` currently does**, in this order: Firebase bearer-token auth check → DB-backed rate limiting (20 req / 15 min per uid+IP) → hard file-size limits (10MB image / 200MB video) → **magic-byte file-type verification** via the `file-type` package (compares declared MIME vs. actual binary signature, with a special-cased SVG text check) → **server-side NSFW/violence/weapon classification** via `classifyImageServer`/`classifyVideoServer` before the file ever reaches storage → filename sanitization → upload to R2. This is materially more mature than a "client-side-only, no limits" state. Your job is to find what's *actually* still weak here (e.g.: is the magic-byte check strict enough for polyglot files like an SVG containing embedded `<script>`? does `file.name` sanitization happen before or after the SVG content check? is the NSFW classifier's failure mode fail-open or fail-closed if the model call throws? can `requestedFolder` be abused to write into an unintended R2 folder — e.g. can any authenticated user pass `folder=avatars` while uploading to a `projects` context, or is folder validated against the actual calling context server-side?).
+3. **`src/lib/rate-limit.ts` is Supabase-DB-backed** (a `rate_limits` table, counted via `created_at >= windowStart`), not in-memory. Two concrete things worth testing precisely because they're non-obvious: **(a)** on any DB error it explicitly **fails open** (`return { success: true, ... }`) — confirm whether this is an acceptable tradeoff or an exploitable one (e.g., can an attacker cause Supabase query errors to skip rate limiting?); **(b)** the "count, then insert" pattern is **not atomic** — two concurrent requests can both read a count below the limit before either insert lands, allowing a burst above the stated limit. Test whether this race is practically exploitable on sensitive endpoints (send-code, verify-code, upload, report).
+4. **The `sozlesmeler/kvkk` page's own current text states, verbatim in substance:** *ideora is described as a "tamamen bağımsız bir öğrenci projesi" ("completely independent student project"), not affiliated with any commercial company, foundation, association or university, owned by a named real individual (not a legal entity) who is also named as the sole KVKK veri sorumlusu (data controller).* This is a **live, current, real contradiction** you must analyze in depth in Section 3.2 — it sits directly next to the fact that the business model is AdSense-monetized and actively expanding, and that the data controller is a natural person rather than a registered legal entity (which has direct KVKK/VERBİS and liability implications). Don't just flag "there's a contradiction" — read the *entire* clause, quote it, and explain precisely which downstream legal consequences follow (data controller registration obligations, contractual capacity for a Distance Contract / Terms of Service with users, liability exposure of the named individual, whether ad-revenue/commercial language appears anywhere else on the site that intensifies the contradiction).
+
+---
+
+## 3. METHODOLOGY — EXACT STEPS PER CATEGORY
+
+### 3.1 Security — how to investigate, precisely
+
+Do not just "review the code by eye." Run these concrete searches and manual tests:
+
+- **Grep-driven passes** (adapt exact patterns to what you find, but start from these):
+  - `grep -rn "dangerouslySetInnerHTML" src/` — for every hit, confirm whether the injected content passed through `sanitizeHtml()` first, and whether that call happens on every code path that reaches this component (not just the "happy path").
+  - `grep -rn "eval(\|new Function(\|innerHTML =" src/`
+  - `grep -rn "process.env\." src/app/api | grep -vi "NODE_ENV"` — confirm no secret is ever echoed into a response body or client bundle (cross-check anything imported into a `'use client'` file).
+  - `grep -rln "role" src/app/api | xargs grep -L "verifyFirebaseToken"` — find any admin/privileged route that does NOT call token verification at all.
+  - For every route under `src/app/api/admin/**`, `src/app/api/**/[id]/**`, `src/app/api/**/[slug]/**`: confirm (a) auth check exists, (b) role/ownership check exists (not just "is logged in" but "is logged in AND owns/administers this specific resource"), (c) the ID/slug from the URL is validated against the authenticated user's actual permissions in the DB query itself (not just checked in application logic that could be bypassed by calling the endpoint directly).
+  - `grep -rn "rateLimit(" src/app/api` — build a table of every endpoint that has it vs. every endpoint that doesn't, especially: `auth/send-code`, `auth/verify-code`, `auth/register`, `auth/reset-password-token`, `user/report`, `**/comment`, `**/like`. For each unprotected sensitive endpoint, explain the concrete abuse scenario (e.g., OTP brute-force on `verify-code`, spam via unrestrained `like`/comment endpoints).
+- **File upload deep-dive** (building on calibration item #2 above): actually attempt (in a safe/non-destructive way, or trace the code path precisely if you cannot execute) — uploading a file with a mismatched extension/MIME, an SVG with embedded script, a file just over/under the size boundary, a `folder` parameter that doesn't match the calling UI context, and a video just over the duration check (if any) to see if `durationSeconds`-style client-supplied fields are trusted anywhere server-side.
+- **Ban/suspend enforcement**: trace what actually happens end-to-end when `admin/users/ban` sets a user's status — does every subsequent API call re-check this status server-side (grep every route for a status/ban check), or only the UI? Does an already-issued Firebase token remain valid and usable against the API after a ban (i.e., is there session/token revocation, or just a DB flag nobody re-checks)?
+- **Report/moderation coverage matrix**: for each content type — feed post, feed comment, article, article comment, forum entry (başlık/entry), forum entry comment, video, video comment, project update, project update comment, club, club member — grep for a corresponding report/complaint API route and a corresponding UI "report" action. Produce a literal coverage table; do not assume any type is covered without finding the actual route + actual UI trigger.
+- **Headers/CSP**: read the actual `headers()` block in `next.config.js` as it exists today. List every directive verbatim, flag any `unsafe-inline`/`unsafe-eval`/overly broad wildcard host, and explain concretely what attack class each specific looseness enables (don't give generic CSP advice — tie it to what's actually allowed here, e.g. if `script-src` allows `'unsafe-inline'`, explain that this neutralizes CSP as an XSS mitigation regardless of how good `sanitize.ts` is, and why both layers matter independently).
+- **RLS reality check**: search for Supabase policy definitions (`backups/*.sql`, any `supabase/migrations` folder, or policy references in `src/lib/supabase/**`). Determine whether row-level security is actually enforced at the database layer, or whether `supabaseAdmin` (service-role, RLS-bypassing) is used for most writes — meaning the API layer is the *only* access-control boundary. State this explicitly as an architectural fact with its risk implication (a single missed check in one route = full bypass, vs. defense-in-depth if RLS also applies).
+
+### 3.2 Legal & Compliance — how to investigate, precisely
+
+For **every** legal/consent-relevant page (`sozlesmeler/*`, `gizlilik-ve-kvkk`, any cookie banner component, any consent checkbox at registration), do the following four-step process per page:
+
+1. **Extract the actual current text** (read the `.tsx` source directly, section by section — don't paraphrase from memory of similar templates).
+2. **Identify what specific data-processing / commercial activity is actually happening in the code** that this page's text should be describing (cross-reference against what you found in 3.1's data-flow tracing — e.g., what does `src/lib/moderation`, `src/lib/mail.ts`, Firebase Analytics/Google Analytics tags, and AdSense script tags actually collect/send to third parties?).
+3. **Look up the current legal requirement**, via web search, citing what you found, for at minimum:
+   - **KVKK m.10 aydınlatma metni** — confirm the five mandatory elements are all genuinely present and specific (not generic): (i) veri sorumlusunun ve varsa temsilcisinin kimliği, (ii) işleme amacı, (iii) kimlere ve hangi amaçla aktarılabileceği, (iv) toplama yöntemi ve hukuki sebebi, (v) ilgili kişinin KVKK m.11 hakları. Check specifically whether "hukuki sebep" is stated distinctly from "işleme amacı" (a commonly-cited Kurul criticism when they're conflated) and whether transfer/aktarım to AdSense/Analytics/Firebase/R2/Supabase (all are, in effect, third-party data recipients) is named specifically enough, not just "hizmet sağlayıcılarımız."
+   - **VERBİS kayıt yükümlülüğü** — research current threshold/exemption rules and evaluate whether a platform of this description (real-person data controller, university-student-scale user base, AdSense) would plausibly need VERBİS registration, and whether the site discloses a VERBİS registration status anywhere.
+   - **6563 sayılı Elektronik Ticaretin Düzenlenmesi Hakkında Kanun** — ticari elektronik ileti (marketing email/push) consent requirements if any such feature exists (check `src/lib/mail.ts` and any notification-preference code).
+   - **5651 sayılı Kanun** — yer sağlayıcı/içerik sağlayıcı obligations for UGC platforms: notice-and-takedown mechanism, response-time expectations, record-keeping (log tutma) obligations. Compare against the actual report/moderation implementation you mapped in 3.1.
+   - **Reklam Kurulu ilkeleri / Ticaret Bakanlığı** guidance on labeling sponsored/ad content distinctly from organic content — check whether in-feed AdSense placements are visually/programmatically distinguishable as ads in the actual feed component code, and whether this is disclosed in the terms.
+   - **Çerez (cookie) mevzuatı / KVKK Kurulu rehberi** — does an actual consent mechanism exist in the code (grep for cookie-consent components/libraries), and does it match what's described in the privacy text, and does any tracking script fire *before* consent is given (check load order in `layout.tsx`/`providers.tsx`)?
+4. **Write the finding as a direct comparison**: "Sayfa X şunu söylüyor: '...' — ancak kodda/sitede gerçekte şu oluyor: '...' — bu, [ilgili madde/kanun] açısından şu soruna yol açar: ...".
+
+**Cross-page consistency pass (mandatory, separate from the per-page pass above):** Since there are at least two privacy-related pages (`sozlesmeler/gizlilik-politikasi` and `gizlilik-ve-kvkk`) plus a KVKK-specific page, explicitly diff their substantive claims against each other — same data controller identity stated identically? Same list of processed data categories? Same retention periods? Same third-party recipients? Any page not linked from the other, creating a risk that only one gets updated in the future? Also explicitly resolve calibration item #4 above: trace every place on the *entire* site (legal pages, `hakkimizda`, footer, `ideora-nedir`) where "independent/non-commercial/student project" framing appears, and every place where commercial/ad/expansion language appears, and list all of them side by side.
+
+### 3.3 Feature completeness, gaps & redundancy — how to investigate, precisely
+
+Build literal capability matrices by grepping the API surface, not by assumption:
+- Rows = content types (post, article, forum entry, video, project update, club announcement/event). Columns = capability (create, edit, delete, comment, like, save/collect, report, share). For each cell, either cite the exact route implementing it or mark it explicitly absent after confirming via grep across `src/app/api/**` and the relevant UI component tree.
+- Identify duplicate/competing implementations by searching for near-duplicate route names or component names (e.g., multiple save/bookmark-like routes: `article/save`, `forum/save`, `post/save`, `collection/item` — read each one and determine whether they're genuinely different concerns or accidentally-diverged duplicates of the same concern with inconsistent behavior).
+- Walk the literal new-user funnel in the live site: register → verify → onboarding → land on `kesfet` → attempt one real action in each of the 4 pillars (post to feed, view/apply for author access then attempt an article, open forum and post an entry, browse/join a club/project) and note the exact step, if any, where the flow dead-ends, requires undocumented prerequisites, or silently fails.
+
+### 3.4 UX/Usability — how to investigate, precisely
+Perform and document actual task attempts on the live site (not a description of what a "typical" site would need): note exact click paths, exact error/empty/loading states encountered, and exact places where it's unclear which of the 4 "modes" (social/professional/publishing/forum) the user is currently in. Screenshot-level description (what's on screen, what's missing, what's mislabeled) is expected, not generic heuristics like "improve onboarding."
+
+### 3.5 Consistency & Architecture — how to investigate, precisely
+Grep for the same underlying concept expressed with different terms across pillars (e.g., "beğeni" vs "like" vs a differently-named column/endpoint per content type) and list every instance found. Identify any infrastructure that's built but provably unused right now (e.g., search for routes/components with no inbound references — `grep -rn "presign" src/` and trace whether anything currently calls it) and state plainly whether it's dead code, staged-but-inactive future infrastructure, or an actual bug where something *should* be wired up but isn't.
+
+### 3.6 Cross-device / responsive — exact test matrix
+Test each of these pages: `kesfet` (feed), a forum entry detail page, an article detail page, a project detail page, a user profile (`[username]`), the post/upload creation modal, `ayarlar`, and one legal page — at these exact breakpoints/conditions:
+- **Desktop** 1440px and 1280px
+- **Tablet** iPad portrait 768px and landscape 1024px
+- **iPhone** (Safari iOS): check safe-area-inset handling around any fixed bottom nav/toolbar, `100vh`/`100dvh` bugs when the URL bar collapses, tap target sizes (≥44px), whether an open on-screen keyboard covers the active input in any form (post creation, comment box, login).
+- **Android** (Chrome): same checks, plus back-gesture/back-button behavior inside modals (does browser back close a modal or navigate away unexpectedly?), and whether `public/sw.js` (a service worker exists in this repo) causes any stale-content or install-prompt behavior worth noting.
+For every page × device combination, report the actual rendering outcome concretely (what overlaps, what's cut off, what's inconsistent with the desktop version of the same page) — never just "responsive değil."
+
+---
+
+## 4. OUTPUT FORMAT (respond in Turkish)
+
+1. **Yönetici Özeti** — en kritik 5–10 bulgu + iş etkisi (kullanıcı kaybı / veri ihlali riski / idari para cezası riski), tek paragraf genel değerlendirme.
+2. **Güvenlik Bulguları** — her biri *Şu anki durum → Somut risk/sonuç → Yapılması gereken* şeklinde, dosya yolu/satır veya istek/URL referansıyla, önem derecesi (Kritik/Yüksek/Orta/Düşük) ve doğrulama etiketiyle ([KOD DOĞRULAMASI]/[CANLI SİTE DOĞRULAMASI]/vb.).
+3. **Yasal & Sözleşme Bulguları** — hangi kanun/madde referans alınarak değerlendirildiği belirtilerek; sayfa-içi ve sayfalar-arası tutarlılık ayrı ayrı.
+4. **Özellik Eksiklikleri / Fazlalıkları / Tutarsızlıkları** — *Alan → Şu anki durum → Önerilen geliştirme* tablosu, 3.3'teki kapasite matrisine dayalı.
+5. **Kullanılabilirlik (UX) Bulguları** — sayfa/tab bazında, gerçek etkileşim gözlemine dayalı, ekran-düzeyi somutlukta.
+6. **Cihaz/Görünüm Bulguları** — sayfa × cihaz sınıfı (PC / Tablet / iPhone / Android) matrisi, her hücrede somut gözlem.
+7. **Öncelikli Yol Haritası** — etki × efor bazında kısa/orta/uzun vadeli aşamalara ayrılmış, mevcut 4 fazlı çalışma planıyla çakışmadan onu tamamlayacak sırada.
+
+Do not pad the report with generic checklist advice that wasn't actually verified against this specific codebase/site today. Every line must earn its place through direct evidence gathered in this session.

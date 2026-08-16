@@ -1,0 +1,160 @@
+MIGRATIONS
+0001_drop_legacy_schema.sql
+0002_create_english_schema.sql
+0003_enable_rls_policies.sql
+0004_add_unique_constraints_and_triggers.sql
+0005_add_account_status_and_ban_system.sql
+0005_add_user_ban_status.sql
+0006_clubs_linkedin_enhancements.sql
+
+RLS_POLICY_HITS
+supabase/migrations/0003_enable_rls_policies.sql:5:ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:6:ALTER TABLE author_applications ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:7:ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:8:ALTER TABLE articles ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:9:ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:10:ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:11:ALTER TABLE project_comments ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:12:ALTER TABLE post_comments ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:13:ALTER TABLE project_updates ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:14:ALTER TABLE project_update_comments ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:15:ALTER TABLE project_likes ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:16:ALTER TABLE post_likes ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:17:ALTER TABLE project_update_likes ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:18:ALTER TABLE article_likes ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:19:ALTER TABLE user_likes ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:20:ALTER TABLE user_follows ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:21:ALTER TABLE topics ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:22:ALTER TABLE author_topics ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:23:ALTER TABLE article_topics ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:24:ALTER TABLE saved_articles ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:25:ALTER TABLE saved_posts ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:26:ALTER TABLE collections ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:27:ALTER TABLE collection_items ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:28:ALTER TABLE forum_threads ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:29:ALTER TABLE forum_entries ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:30:ALTER TABLE saved_forum_threads ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:31:ALTER TABLE notification_read_statuses ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:32:ALTER TABLE project_recruitment_listings ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:33:ALTER TABLE project_recruitment_applications ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:34:ALTER TABLE project_handovers ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0003_enable_rls_policies.sql:37:CREATE POLICY "Public read for users" ON users FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:38:CREATE POLICY "Public read for articles" ON articles FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:39:CREATE POLICY "Public read for projects" ON projects FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:40:CREATE POLICY "Public read for posts" ON posts FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:41:CREATE POLICY "Public read for project_comments" ON project_comments FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:42:CREATE POLICY "Public read for post_comments" ON post_comments FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:43:CREATE POLICY "Public read for project_updates" ON project_updates FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:44:CREATE POLICY "Public read for project_update_comments" ON project_update_comments FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:45:CREATE POLICY "Public read for topics" ON topics FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:46:CREATE POLICY "Public read for forum_threads" ON forum_threads FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:47:CREATE POLICY "Public read for forum_entries" ON forum_entries FOR SELECT USING (true);
+supabase/migrations/0003_enable_rls_policies.sql:48:CREATE POLICY "Public read for collections" ON collections FOR SELECT USING (is_public = true OR auth.uid()::text = user_id);
+supabase/migrations/0003_enable_rls_policies.sql:51:CREATE POLICY "Owner update for users" ON users FOR UPDATE USING (auth.uid()::text = id);
+supabase/migrations/0003_enable_rls_policies.sql:52:CREATE POLICY "Owner write for articles" ON articles FOR ALL USING (auth.uid()::text = author_id);
+supabase/migrations/0003_enable_rls_policies.sql:53:CREATE POLICY "Owner write for projects" ON projects FOR ALL USING (auth.uid()::text = author_id);
+supabase/migrations/0003_enable_rls_policies.sql:54:CREATE POLICY "Owner write for posts" ON posts FOR ALL USING (auth.uid()::text = author_id);
+supabase/migrations/0003_enable_rls_policies.sql:55:CREATE POLICY "Owner write for project_comments" ON project_comments FOR ALL USING (auth.uid()::text = author_id);
+supabase/migrations/0003_enable_rls_policies.sql:56:CREATE POLICY "Owner write for post_comments" ON post_comments FOR ALL USING (auth.uid()::text = author_id);
+supabase/migrations/0003_enable_rls_policies.sql:59:CREATE POLICY "User write for project_likes" ON project_likes FOR ALL USING (auth.uid()::text = user_id);
+supabase/migrations/0003_enable_rls_policies.sql:60:CREATE POLICY "User write for post_likes" ON post_likes FOR ALL USING (auth.uid()::text = user_id);
+supabase/migrations/0003_enable_rls_policies.sql:61:CREATE POLICY "User write for article_likes" ON article_likes FOR ALL USING (auth.uid()::text = user_id);
+supabase/migrations/0003_enable_rls_policies.sql:62:CREATE POLICY "User write for user_follows" ON user_follows FOR ALL USING (auth.uid()::text = follower_id);
+supabase/migrations/0003_enable_rls_policies.sql:63:CREATE POLICY "User write for saved_articles" ON saved_articles FOR ALL USING (auth.uid()::text = user_id);
+supabase/migrations/0003_enable_rls_policies.sql:64:CREATE POLICY "User write for saved_posts" ON saved_posts FOR ALL USING (auth.uid()::text = user_id);
+supabase/migrations/0003_enable_rls_policies.sql:65:CREATE POLICY "User write for notification_read_statuses" ON notification_read_statuses FOR ALL USING (auth.uid()::text = user_id);
+supabase/migrations/0005_add_account_status_and_ban_system.sql:99:    CREATE POLICY "Owner write for articles" ON articles FOR ALL
+supabase/migrations/0005_add_account_status_and_ban_system.sql:106:    CREATE POLICY "Owner write for projects" ON projects FOR ALL
+supabase/migrations/0005_add_account_status_and_ban_system.sql:113:    CREATE POLICY "Owner write for posts" ON posts FOR ALL
+supabase/migrations/0005_add_account_status_and_ban_system.sql:120:    CREATE POLICY "Owner write for project_comments" ON project_comments FOR ALL
+supabase/migrations/0005_add_account_status_and_ban_system.sql:127:    CREATE POLICY "Owner write for post_comments" ON post_comments FOR ALL
+supabase/migrations/0005_add_account_status_and_ban_system.sql:134:    CREATE POLICY "Owner write for forum_threads" ON forum_threads FOR ALL
+supabase/migrations/0005_add_account_status_and_ban_system.sql:141:    CREATE POLICY "Owner write for forum_entries" ON forum_entries FOR ALL
+supabase/migrations/0006_clubs_linkedin_enhancements.sql:29:ALTER TABLE club_announcements ENABLE ROW LEVEL SECURITY;
+supabase/migrations/0006_clubs_linkedin_enhancements.sql:35:    CREATE POLICY "Public read for club_announcements" ON club_announcements FOR SELECT USING (true);
+
+RLS_POLICY_COUNT
+64
+
+SERVICE_ROLE_FILE_COUNT
+78
+
+SERVICE_ROLE_FILES
+src/app/api/admin/applications/route.ts
+src/app/api/admin/email/route.ts
+src/app/api/admin/reports/route.ts
+src/app/api/admin/stats/route.ts
+src/app/api/admin/users/ban/route.ts
+src/app/api/admin/users/route.ts
+src/app/api/ai-summary/route.ts
+src/app/api/article/comments/route.ts
+src/app/api/article/route.ts
+src/app/api/article/save/route.ts
+src/app/api/articles/[id]/like/route.ts
+src/app/api/auth/link/route.ts
+src/app/api/auth/me/route.ts
+src/app/api/auth/register-check/route.ts
+src/app/api/auth/register/route.ts
+src/app/api/auth/reset-password-token/route.ts
+src/app/api/auth/resolve/route.ts
+src/app/api/auth/send-code/route.ts
+src/app/api/auth/send-reset-link/route.ts
+src/app/api/auth/switch/route.ts
+src/app/api/auth/verify-code/route.ts
+src/app/api/author/apply/reset/route.ts
+src/app/api/author/apply/route.ts
+src/app/api/author/comments/route.ts
+src/app/api/author/follow/route.ts
+src/app/api/author/like/route.ts
+src/app/api/clubs/[slug]/announcements/route.ts
+src/app/api/clubs/[slug]/events/route.ts
+src/app/api/clubs/[slug]/handover/route.ts
+src/app/api/clubs/[slug]/members/route.ts
+src/app/api/clubs/[slug]/projects/route.ts
+src/app/api/clubs/[slug]/recruitments/route.ts
+src/app/api/clubs/[slug]/reports/route.ts
+src/app/api/clubs/[slug]/route.ts
+src/app/api/clubs/[slug]/teams/route.ts
+src/app/api/clubs/route.ts
+src/app/api/collection/create/route.ts
+src/app/api/collection/detail/route.ts
+src/app/api/collection/item/route.ts
+src/app/api/contributor-invitations/[id]/respond/route.ts
+src/app/api/contributor-invitations/route.ts
+src/app/api/forum/create/route.ts
+src/app/api/forum/entry/like/route.ts
+src/app/api/forum/entry/route.ts
+src/app/api/forum/save/route.ts
+src/app/api/init-home/route.ts
+src/app/api/kesfet/feed/route.ts
+src/app/api/post/save/route.ts
+src/app/api/projects/[id]/comment/route.ts
+src/app/api/projects/[id]/handover/route.ts
+src/app/api/projects/[id]/like/route.ts
+src/app/api/projects/[id]/recruitment/route.ts
+src/app/api/projects/[id]/route.ts
+src/app/api/projects/[id]/updates/[updateId]/comment/route.ts
+src/app/api/projects/[id]/updates/[updateId]/feature/route.ts
+src/app/api/projects/[id]/updates/[updateId]/like/route.ts
+src/app/api/projects/[id]/updates/route.ts
+src/app/api/projects/like/route.ts
+src/app/api/projects/route.ts
+src/app/api/search/route.ts
+src/app/api/search/tags/route.ts
+src/app/api/search/users/route.ts
+src/app/api/topics/route.ts
+src/app/api/user/clubs/route.ts
+src/app/api/user/connections/route.ts
+src/app/api/user/notifications/mark-read/route.ts
+src/app/api/user/notifications/route.ts
+src/app/api/user/onboarding/route.ts
+src/app/api/user/posts/route.ts
+src/app/api/user/report/route.ts
+src/app/api/user/repost/route.ts
+src/app/api/user/saved/route.ts
+src/app/api/user/suggestions/route.ts
+src/app/api/user/topics/route.ts
+src/app/api/user/update/route.ts
+src/app/api/users/kesfet/route.ts
+src/app/api/users/search/route.ts
+src/app/api/video/[id]/comment/route.ts

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { safeJsonLd } from '@/lib/json-ld';
 import { 
   HelpCircle, 
   Search, 
@@ -165,7 +166,7 @@ const faqData: FAQItem[] = [
     id: 'kulup-1',
     category: 'Kulüpler & Projeler',
     question: 'Öğrenci kulübümüzü ideora\'ya nasıl kaydederiz?',
-    answer: 'Kulüp yönetim kurulunuz adına ideorasocial@gmail.com e-posta adresinden veya 0542 262 88 30 telefon hattımızdan iletişime geçerek doğrulanmış resmi kulüp sayfanızı oluşturabilirsiniz.',
+    answer: 'Kulüp yönetim kurulunuz adına ideorasocial@gmail.com e-posta adresinden veya iletişim sayfamızdan bize ulaşarak doğrulanmış resmi kulüp sayfanızı oluşturabilirsiniz.',
     relatedLink: { href: '/iletisim', label: 'Kulüp Doğrulaması İçin Ulaşın' }
   },
   {
@@ -182,7 +183,7 @@ const faqData: FAQItem[] = [
     category: 'Gizlilik & KVKK',
     question: 'Verilerim reklam şirketlerine satılıyor mu?',
     answer: 'Hayır. ideora kişisel verilerinizi kesinlikle veri simsarlarına veya üçüncü kişilere satmaz. Platformun sürdürülebilirliğini sağlamak amacıyla Google AdSense kullanılmakta olup, Google çerezler vasıtasıyla kullanım bilgisi toplayabilir.',
-    relatedLink: { href: '/gizlilik-ve-kvkk', label: 'Gizlilik ve KVKK Sayfası' }
+    relatedLink: { href: '/sozlesmeler/gizlilik-politikasi', label: 'Gizlilik Politikasını İncele' }
   },
   {
     id: 'gizlilik-2',
@@ -252,7 +253,7 @@ export default function SSSPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       {/* AI Botlar, Crawl Eden Ajanlar ve Ekran Okuyucular İçin Tüm SSS Cevaplarının DOM'da Kelime Kelime Sunulması */}
@@ -346,12 +347,12 @@ export default function SSSPage() {
           </Link>
 
           <Link
-            href="/gizlilik-ve-kvkk"
+            href="/sozlesmeler/gizlilik-politikasi"
             className="p-4 rounded-2xl border border-border bg-card/40 hover:bg-card/80 transition-all space-y-1 text-center group"
           >
             <div className="font-bold text-sm text-foreground group-hover:text-brand-primary transition-colors flex items-center justify-center gap-1.5">
               <Lock className="w-4 h-4 text-blue-500" />
-              Gizlilik & KVKK
+              Gizlilik Politikası
             </div>
             <p className="text-[11px] text-muted-foreground">Verilerinizin nasıl korunduğunu görün.</p>
           </Link>

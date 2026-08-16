@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Bot, FileText, Code2, Globe, Shield, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { safeJsonLd } from '@/lib/json-ld';
 
 export const metadata: Metadata = {
   title: 'Yapay Zeka ve AI Ajanları İçin Erişim Rehberi | ideora',
@@ -31,7 +32,7 @@ export default function ForAgentsPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <div className="max-w-4xl mx-auto px-4 py-16 space-y-12">
         {/* Üst Bilgi */}

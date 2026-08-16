@@ -22,7 +22,7 @@ export async function GET() {
       terms_of_service: `${appUrl}/sozlesmeler/kullanici-sozlesmesi`,
       privacy_policy: `${appUrl}/sozlesmeler/gizlilik-politikasi`,
       kvkk_disclosure: `${appUrl}/sozlesmeler/kvkk`,
-      privacy_faq_summary: `${appUrl}/gizlilik-ve-kvkk`,
+      privacy_faq_summary: `${appUrl}/sozlesmeler/gizlilik-politikasi`,
       faq: `${appUrl}/sss`,
     },
     content_types: [

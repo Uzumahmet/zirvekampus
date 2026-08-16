@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
-import { formatVideoUrl } from '@/lib/utils';
+import { extractBearerToken, formatVideoUrl } from '@/lib/utils';
 import { extractAndDeleteR2Media } from '@/lib/storage/r2';
 
 export async function GET(req: NextRequest) {
@@ -144,27 +145,45 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const token = extractBearerToken(req.headers.get('Authorization'));
+    if (!token) {
+      return NextResponse.json({ error: 'Giriş yapmanız gerekmektedir.' }, { status: 401 });
+    }
+    let decodedToken;
+    try {
+      decodedToken = await verifyFirebaseToken(token);
+    } catch {
+      return NextResponse.json({ error: 'Geçersiz kimlik doğrulaması.' }, { status: 401 });
+    }
     const { searchParams } = new URL(req.url);
     const videoId = searchParams.get('id');
     if (!videoId) {
       return NextResponse.json({ error: 'Video ID gereklidir.' }, { status: 400 });
     }
-
     const supabase = createSupabaseAdmin();
-    const { data: video } = await supabase
+    const { data: video, error: videoError } = await supabase
       .from('videos')
       .select('*')
       .eq('id', videoId)
       .maybeSingle();
-
-    if (video) {
-      await extractAndDeleteR2Media(video);
-      await supabase.from('videos').delete().eq('id', videoId);
+    if (videoError || !video) {
+      return NextResponse.json({ error: 'Video bulunamadı.' }, { status: 404 });
     }
-
-    return NextResponse.json({ success: true });
+    const { data: userProfile } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', decodedToken.uid)
+      .maybeSingle();
+    const isAdmin = userProfile?.role === 'admin';
+    const isOwner = video.user_id === decodedToken.uid;
+    if (!isOwner && !isAdmin) {
+      return NextResponse.json({ error: 'Bu videoyu silme yetkiniz bulunmamaktadır.' }, { status: 403 });
+    }
+    await extractAndDeleteR2Media(video);
+    await supabase.from('videos').delete().eq('id', videoId);
+    return NextResponse.json({ success: true, message: 'Video silindi.' });
   } catch (err: unknown) {
-    console.error('Delete video error:', err);
+    console.error('[Delete Video Error]', err);
     return NextResponse.json({ error: 'Video silinemedi.' }, { status: 500 });
   }
 }

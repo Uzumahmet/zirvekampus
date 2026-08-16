@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from 'next';
 
 export const viewport: Viewport = {
   themeColor: '#2563EB',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 import { Inter, Playfair_Display, Merriweather } from 'next/font/google';
 import '@/styles/globals.css';
@@ -9,8 +12,9 @@ import Providers from './providers';
 import NavbarWrapper from '@/components/layout/navbar-wrapper';
 import Footer from '@/components/layout/footer';
 import LenisProvider from '@/components/layout/lenis-provider';
-import CookieConsent from '@/components/ui/CookieConsent';
+import CookieConsent, { CookieConsentScripts } from '@/components/ui/CookieConsent';
 import MediaProtection from '@/components/shared/media-protection';
+import { safeJsonLd } from '@/lib/json-ld';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -131,10 +135,11 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
         />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
+        <CookieConsentScripts />
         <Providers>
           <ServiceWorkerRegister />
           <MediaProtection />

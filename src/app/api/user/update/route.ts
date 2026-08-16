@@ -156,19 +156,25 @@ export async function POST(request: NextRequest) {
 
     if (typeof avatarUrl === 'string') {
       const cleanAvatar = avatarUrl.trim();
-      updatePayload['avatar_url'] = cleanAvatar;
-
-      // Eski profil fotoğrafı varsa ve yenisi farklıysa Cloudflare R2'den eski görseli sil
+      if (cleanAvatar && !cleanAvatar.includes('avatars') && !cleanAvatar.includes('dicebear') && !cleanAvatar.startsWith('data:')) {
+        console.warn('[User Update] Suspicious avatar URL rejected:', cleanAvatar);
+      } else {
+        updatePayload['avatar_url'] = cleanAvatar;
+      }
       const { data: existingUser } = await supabaseAdmin
         .from('users')
         .select('avatar_url')
         .eq('id', decoded.uid)
         .maybeSingle();
-
       if (existingUser?.avatar_url && existingUser.avatar_url !== cleanAvatar) {
-        deleteObjectFromR2(existingUser.avatar_url).catch((err) => {
-          console.warn('[User Avatar Update] Old avatar R2 delete warning:', err);
-        });
+        const oldUrl = existingUser.avatar_url.toLowerCase();
+        const isAvatarPath = oldUrl.includes('avatars/') || oldUrl.includes('/avatars_') || oldUrl.includes('avatars%2f');
+        const isDefault = oldUrl.includes('dicebear') || oldUrl.includes('default-') || oldUrl.includes('googleusercontent');
+        if (isAvatarPath && !isDefault) {
+          deleteObjectFromR2(existingUser.avatar_url).catch((err) => {
+            console.warn('[User Avatar Update] Old avatar R2 delete warning:', err);
+          });
+        }
       }
     }
 

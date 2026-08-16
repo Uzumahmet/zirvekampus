@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { safeJsonLd } from '@/lib/json-ld';
 import KulupDetayClient from './kulup-detay-client';
 
 interface Props {
@@ -84,7 +85,7 @@ export default async function KulupDetayPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <article className="sr-only" aria-hidden="true">
         <h1>{club.name} Öğrenci Kulübü</h1>

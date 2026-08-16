@@ -8,6 +8,7 @@ import MakaleKaydetButonu from '@/components/article/makale-kaydet-butonu';
 import KoleksiyonaEkleButonu from '@/components/shared/koleksiyona-ekle-butonu';
 import ArticleInteractions from '@/components/article/article-interactions';
 import { formatDate, calculateReadingTime } from '@/lib/utils';
+import { safeJsonLd } from '@/lib/json-ld';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { renderArticleContent } from '@/components/editor/utils/renderJsonToHtml';
 import { Eye, Clock, ArrowLeft, Calendar } from 'lucide-react';
@@ -259,7 +260,7 @@ export default async function MakaleDetayPage({ params }: Props) {
       {/* JSON-LD — Google arama sonuçlarında zengin snippet için */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       {/* Okuma İlerleme Çubuğu */}

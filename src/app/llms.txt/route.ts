@@ -14,8 +14,7 @@ export async function GET() {
 - [Hukuki Sözleşmeler Ana Hub](${appUrl}/sozlesmeler): All legal contracts, terms of service, privacy policy, and KVKK guidelines.
 - [Kullanıcı Sözleşmesi & Sorumluluk Reddi](${appUrl}/sozlesmeler/kullanici-sozlesmesi): Terms of service, membership rules, multi-profile policy, notice-and-takedown procedures, and legal disclaimers.
 - [Gizlilik Politikası](${appUrl}/sozlesmeler/gizlilik-politikasi): Privacy policy, faculty privacy toggles, cookie policies, cloud infrastructure providers (Firebase, Supabase, Cloudflare R2).
-- [KVKK Aydınlatma Metni](${appUrl}/sozlesmeler/kvkk): Personal Data Protection Law (Law No. 6698) disclosure, data controller identity (Ahmet Can Üzüm), processing grounds, and direct account deletion rights.
-- [Gizlilik & KVKK Rehberi](${appUrl}/gizlilik-ve-kvkk): Summary guide on user data protection and FAQ.
+- [KVKK Aydınlatma Metni](${appUrl}/sozlesmeler/kvkk): Personal Data Protection Law (Law No. 6698) disclosure, data controller identity (ideora Platform Yönetimi), processing grounds, and direct account deletion rights.
 
 ## Information & System Guides
 

@@ -166,7 +166,7 @@ export default function IdeoraNedirClient() {
               Verilerim güvende mi?
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              ideora kullanıcı verilerini asla veri simsarlarına veya üçüncü kişilere satmaz. Detaylar için <Link href="/gizlilik-ve-kvkk" className="text-brand-primary hover:underline font-semibold">gizlilik ve güvenlik</Link> sayfamıza göz atabilirsin.
+              ideora kullanıcı verilerini asla veri simsarlarına veya üçüncü kişilere satmaz. Detaylar için <Link href="/sozlesmeler/gizlilik-politikasi" className="text-brand-primary hover:underline font-semibold">gizlilik ve güvenlik</Link> sayfamıza göz atabilirsin.
             </p>
           </div>
         </motion.section>

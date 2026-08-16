@@ -35,7 +35,8 @@ export async function POST(request: Request) {
     }
 
     if (action === 'add') {
-      const { error: insertError } = await supabaseAdmin
+      let insertError: any = null;
+      const res1 = await supabaseAdmin
         .from('collection_items')
         .insert({
           koleksiyon_id: collectionId,
@@ -43,21 +44,46 @@ export async function POST(request: Request) {
           oge_tipi: itemType,
         });
 
+      insertError = res1.error;
+
       if (insertError) {
-        console.error(insertError);
+        const res2 = await supabaseAdmin
+          .from('collection_items')
+          .insert({
+            collection_id: collectionId,
+            item_id: itemId,
+            item_type: itemType,
+          });
+        insertError = res2.error;
+      }
+
+      if (insertError) {
+        console.error('Collection item insert error:', insertError);
         return NextResponse.json({ error: 'Öğe koleksiyona eklenemedi.' }, { status: 500 });
       }
 
       return NextResponse.json({ success: true, added: true });
     } else if (action === 'remove') {
-      const { error: deleteError } = await supabaseAdmin
+      let deleteError: any = null;
+      const res1 = await supabaseAdmin
         .from('collection_items')
         .delete()
         .eq('koleksiyon_id', collectionId)
         .eq('oge_id', itemId);
 
+      deleteError = res1.error;
+
       if (deleteError) {
-        console.error(deleteError);
+        const res2 = await supabaseAdmin
+          .from('collection_items')
+          .delete()
+          .eq('collection_id', collectionId)
+          .eq('item_id', itemId);
+        deleteError = res2.error;
+      }
+
+      if (deleteError) {
+        console.error('Collection item delete error:', deleteError);
         return NextResponse.json({ error: 'Öğe koleksiyondan çıkarılamadı.' }, { status: 500 });
       }
 

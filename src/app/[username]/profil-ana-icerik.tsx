@@ -684,13 +684,12 @@ export default function ProfilAnaIcerik({
   const handleLikePost = async (postId: string) => {
     if (!firebaseUser) return;
     try {
-      const res = await fetch('/api/projects/like', {
+      const res = await fetch(`/api/projects/${postId}/like`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${firebaseUser.idToken}`
-        },
-        body: JSON.stringify({ projectId: postId })
+        }
       });
 
       if (res.ok) {
@@ -892,10 +891,9 @@ export default function ProfilAnaIcerik({
     startTransition(async () => {
       try {
         const idToken = firebaseUser.idToken;
-        const res = await fetch('/api/author/like', {
+        const res = await fetch(`/api/author/${profil.id}/like`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-          body: JSON.stringify({ yazarId: profil.id }),
         });
         if (res.ok) {
           const json = await res.json();

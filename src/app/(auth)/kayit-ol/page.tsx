@@ -42,7 +42,8 @@ export default function KayitOlPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
-  const [kvkkApproved, setKvkkApproved] = useState(false);
+  const [termsApproved, setTermsApproved] = useState(false);
+  const [crossBorderConsent, setCrossBorderConsent] = useState(false);
 
   // E-Posta Doğrulama ve Sayaç Eyaletleri
   const [verificationStep, setVerificationStep] = useState(false);
@@ -86,8 +87,13 @@ export default function KayitOlPage() {
     e.preventDefault();
     setError('');
 
-    if (!kvkkApproved) {
-      setError('Lütfen Kullanıcı Sözleşmesini ve Gizlilik Politikasını onaylayın.');
+    if (!termsApproved) {
+      setError('Lütfen Kullanıcı Sözleşmesi, Gizlilik Politikası ve KVKK Aydınlatma Metni\'ni onaylayın.');
+      return;
+    }
+
+    if (!crossBorderConsent) {
+      setError('Lütfen KVKK m. 9 kapsamındaki Yurtdışı Veri Aktarımı Açık Rıza Onayı\'nı verin.');
       return;
     }
 
@@ -480,30 +486,41 @@ export default function KayitOlPage() {
                     )}
                   </div>
 
-                  {/* KVKK Aydınlatma Metni (Bilgilendirme) */}
-                  <p className="text-xs text-muted-foreground leading-normal px-1">
-                    Kişisel verilerinizin nasıl işlendiğini{' '}
-                    <Link href="/sozlesmeler/kvkk" target="_blank" className="text-brand-primary hover:underline font-bold">
-                      KVKK Aydınlatma Metni
-                    </Link>
-                    &apos;nde bulabilirsiniz.
-                  </p>
+                  {/* Onay Kutuları */}
+                  <div className="flex flex-col gap-3 my-2 p-1">
+                    {/* 1. Kullanıcı Sözleşmesi & KVKK Aydınlatma Metni (Zorunlu) */}
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        id="termsApproved"
+                        checked={termsApproved}
+                        onChange={(e) => setTermsApproved(e.target.checked)}
+                        className="mt-0.5 rounded text-brand-primary focus:ring-brand-primary h-4 w-4 shrink-0 cursor-pointer"
+                      />
+                      <label htmlFor="termsApproved" className="text-xs text-muted-foreground leading-normal select-none cursor-pointer">
+                        <Link href="/sozlesmeler/kullanici-sozlesmesi" target="_blank" className="text-brand-primary hover:underline font-bold">Kullanıcı Sözleşmesi</Link>&apos;ni,{' '}
+                        <Link href="/sozlesmeler/gizlilik-politikasi" target="_blank" className="text-brand-primary hover:underline font-bold">Gizlilik Politikası</Link>&apos;nı ve{' '}
+                        <Link href="/sozlesmeler/kvkk" target="_blank" className="text-brand-primary hover:underline font-bold">KVKK Aydınlatma Metni</Link>&apos;ni okudum, kabul ediyorum.{' '}
+                        <span className="text-destructive font-bold" title="Zorunlu Alan">*</span>
+                      </label>
+                    </div>
 
-                  {/* Kullanıcı Sözleşmesi ve Gizlilik Politikası Onay Kutusu */}
-                  <div className="flex items-start gap-2.5 p-1 my-1">
-                    <input
-                      type="checkbox"
-                      id="kvkkApproved"
-                      checked={kvkkApproved}
-                      onChange={(e) => setKvkkApproved(e.target.checked)}
-                      className="mt-1 rounded text-brand-primary focus:ring-brand-primary h-4 w-4"
-                    />
-                    <label htmlFor="kvkkApproved" className="text-xs text-muted-foreground leading-normal select-none">
-                      <Link href="/sozlesmeler/kullanici-sozlesmesi" target="_blank" className="text-brand-primary hover:underline font-bold">Kullanıcı Sözleşmesi&apos;ni</Link>{' '}
-                      ve{' '}
-                      <Link href="/sozlesmeler/gizlilik-politikasi" target="_blank" className="text-brand-primary hover:underline font-bold">Gizlilik Politikası&apos;nı</Link>{' '}
-                      okudum, kabul ediyorum. Hiçbir sorumluluk beyanını kabul etmediğimi beyan ederim.
-                    </label>
+                    {/* 2. KVKK m. 9 Yurtdışı Bulut Veri Aktarımı Açık Rıza Onayı (Açık Rıza) */}
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        id="crossBorderConsent"
+                        checked={crossBorderConsent}
+                        onChange={(e) => setCrossBorderConsent(e.target.checked)}
+                        className="mt-0.5 rounded text-brand-primary focus:ring-brand-primary h-4 w-4 shrink-0 cursor-pointer"
+                      />
+                      <label htmlFor="crossBorderConsent" className="text-xs text-muted-foreground leading-normal select-none cursor-pointer">
+                        Kişisel verilerimin, platform hizmetlerinin (kimlik doğrulama, veritabanı, medya barındırma) sağlanabilmesi amacıyla{' '}
+                        <Link href="/sozlesmeler/kvkk" target="_blank" className="text-brand-primary hover:underline font-bold">KVKK m. 9</Link> uyarınca yurtdışında mukim güvenli bulut altyapılarına (Firebase, Supabase, Cloudflare R2) aktarılmasına ilişkin{' '}
+                        <Link href="/sozlesmeler/gizlilik-politikasi" target="_blank" className="text-brand-primary hover:underline font-bold">Açık Rıza Metni</Link>&apos;ni okudum ve onaylıyorum.{' '}
+                        <span className="text-destructive font-bold" title="Zorunlu Alan">*</span>
+                      </label>
+                    </div>
                   </div>
 
                   <button

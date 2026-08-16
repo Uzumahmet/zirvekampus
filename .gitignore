@@ -34,6 +34,9 @@ next-env.d.ts
 # Sadece yerel kalacak dosyalar (GitHub'a ve sunucuya gönderilmez)
 _agent_logs/
 _agent_history/
+backups/
+*.zip
+*.sql
 TANITIM.md
 proje.cd
 storage.rules

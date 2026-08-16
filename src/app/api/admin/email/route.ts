@@ -7,6 +7,7 @@ import { sendAnnouncementEmail } from '@/lib/mail';
 import { rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 // POST /api/admin/email
 // Toplu e-posta duyurusu gönder

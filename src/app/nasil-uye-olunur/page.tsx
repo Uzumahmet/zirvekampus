@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import NasilUyeOlunurClient from './NasilUyeOlunurClient';
+import { safeJsonLd } from '@/lib/json-ld';
 
 export const metadata: Metadata = {
   title: "ideora'e Nasıl Üye Olunur? Adım Adım Kayıt Rehberi",
@@ -42,7 +43,7 @@ export default function NasilUyeOlunurPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <NasilUyeOlunurClient />
     </>

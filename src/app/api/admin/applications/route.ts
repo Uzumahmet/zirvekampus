@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { supabaseAdmin } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 // GET: Tüm başvuruları listeler (Admin/Editör korumalı)
 export async function GET(request: Request) {
   try {
@@ -92,7 +95,20 @@ export async function POST(request: Request) {
 
     const status = bodyStatus || (action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : undefined);
     const reviewNotes = bodyReviewNotes || reviewerNote || null;
-    const targetRole = (role && ['author', 'editor', 'admin'].includes(role)) ? role : 'author';
+
+    const reviewerRole = user.role; // verified from DB: 'admin' or 'editor'
+    let targetRole: 'author' | 'editor' | 'admin' = 'author';
+    if (status === 'approved') {
+      if (reviewerRole === 'editor') {
+        // Editors can ONLY assign 'author' role
+        if (role && role !== 'author') {
+          return NextResponse.json({ error: 'Editörler yalnızca Yazar rolü atayabilir.' }, { status: 403 });
+        }
+        targetRole = 'author';
+      } else if (reviewerRole === 'admin') {
+        targetRole = (role && ['author', 'editor', 'admin'].includes(role)) ? role : 'author';
+      }
+    }
 
     if (!applicationId || !['approved', 'rejected'].includes(status)) {
       return NextResponse.json({ error: 'Geçersiz parametreler.' }, { status: 400 });

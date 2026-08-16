@@ -45,6 +45,7 @@ import type { Language } from '@/lib/i18n/dictionaries';
 import { uploadFileToServer } from '@/lib/upload-helper';
 import { useConfirm } from '@/components/ui/confirm-modal';
 import { useToast } from '@/components/ui/toast';
+import { useModalHistory } from '@/hooks/useModalHistory';
 
 
 export interface UserAccount {
@@ -78,6 +79,11 @@ export default function Navbar() {
   const [activeDropdown, setActiveDropdown] = useState<'plus' | 'lang' | 'user' | 'mob-plus' | 'mob-lang' | null>(null);
   const [showMobileAddMenu, setShowMobileAddMenu] = useState(false);
   const [showAccountSwitcher, setShowAccountSwitcher] = useState(false);
+
+  // Android donanım geri tuşu ve tarayıcı geçmişi entegrasyonu
+  useModalHistory(showMobileAddMenu, () => setShowMobileAddMenu(false), 'nav_add_menu');
+  useModalHistory(showAccountSwitcher, () => setShowAccountSwitcher(false), 'nav_account_switcher');
+  useModalHistory(isMobileMenuOpen, () => setIsMobileMenuOpen(false), 'nav_mobile_menu');
 
   // Mobil Post Ekleme States
   const [activeAddTab, setActiveAddTab] = useState<'menu' | 'post'>('menu');
@@ -864,7 +870,7 @@ export default function Navbar() {
       </header>
 
       {/* MOBİL BOTTOM NAVIGATION BAR */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border/80 flex justify-around items-center h-14 md:hidden pb-safe px-1">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border/80 flex justify-around items-center h-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:hidden pb-safe px-1">
         {/* Anasayfa */}
         <Link 
           href="/" 
@@ -956,7 +962,7 @@ export default function Navbar() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-              className="fixed bottom-0 left-0 right-0 bg-card rounded-t-3xl border-t border-border z-50 p-6 space-y-4 md:hidden pb-safe max-h-[85vh] overflow-y-auto"
+              className="fixed bottom-0 left-0 right-0 bg-card rounded-t-3xl border-t border-border z-50 p-6 space-y-4 md:hidden pb-safe max-h-[85vh] max-h-[85dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
                 <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
@@ -1133,7 +1139,7 @@ export default function Navbar() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="fixed bottom-0 left-0 right-0 bg-card rounded-t-3xl border-t border-border z-50 pb-safe overflow-hidden"
+              className="fixed bottom-0 left-0 right-0 bg-card rounded-t-3xl border-t border-border z-50 pb-safe overflow-hidden max-h-[85vh] max-h-[85dvh]"
             >
               {/* Üst çizgi */}
               <div className="flex justify-center pt-3 pb-1">

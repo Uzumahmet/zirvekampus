@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { safeJsonLd } from '@/lib/json-ld';
 import GonderiDetayClient from './gonderi-detay-client';
 
 interface Props {
@@ -114,7 +115,7 @@ export default async function GonderiDetayPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <article className="sr-only" aria-hidden="true">
         <h1>{authorName} Gönderisi</h1>

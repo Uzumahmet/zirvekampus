@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { safeJsonLd } from '@/lib/json-ld';
 import ProfilAnaIcerik from './profil-ana-icerik';
 import type { Kullanici, MakaleWithAuthor } from '@/types';
 
@@ -237,7 +238,7 @@ export default async function YazarProfilPage({ params }: Props) {
       {/* JSON-LD Yapılandırılmış Veri — Google ve AI botlar için */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       {/* AI Botlar ve Crawl Eden Ajanlar İçin Sunucu HTML Kapsayıcısı */}

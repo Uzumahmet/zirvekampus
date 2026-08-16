@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { safeJsonLd } from '@/lib/json-ld';
 
 export const metadata: Metadata = {
   title: 'Kullanıcı Sözleşmesi | ideora',
@@ -22,7 +23,7 @@ export default function KullaniciSozlesmesiPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <div className="max-w-3xl mx-auto px-4 py-16">
       <Link
@@ -109,23 +110,75 @@ export default function KullaniciSozlesmesiPage() {
           </ul>
         </section>
 
-        {/* 4. FİKRİ MÜLKİYET, TELİF HAKLARI VE UYAR-KALDIR PRENSİBİ */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 border-b border-zinc-200 dark:border-zinc-800 pb-2">4. Fikri Mülkiyet, Telif Hakları ve Uyar-Kaldır Prensibi</h2>
+        {/* 4. FİKRİ MÜLKİYET, TELİF HAKLARI VE 5651 UYAR-KALDIR PROSEDÜRÜ */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 border-b border-zinc-200 dark:border-zinc-800 pb-2">
+            4. Fikri Mülkiyet, Telif Hakları ve 5651 Sayılı Kanun Uyar-Kaldır Prosedürü
+          </h2>
           <p>
-            ideora, kullanıcıların ürettiği içeriklerin barındırıldığı bir sistem sağlayıcı konumundadır. Fikri mülkiyet haklarına ilişkin kurallar aşağıda belirtilmiştir:
+            ideora, 5651 sayılı &quot;İnternet Ortamında Yapılan Yayınların Düzenlenmesi ve Bu Yayınlar Yoluyla İşlenen Suçlarla Mücadele Edilmesi Hakkında Kanun&quot; kapsamında <strong>Yer Sağlayıcı</strong> (Hosting Provider) statüsündedir. Kanun&apos;un 5. maddesi gereğince, platformumuz yer sağladığı içerikleri kontrol etmek veya hukuka aykırı bir faaliyetin söz konusu olup olmadığını araştırmakla yükümlü değildir.
           </p>
           <ul className="list-disc pl-5 space-y-2">
             <li>
               <strong>İçerik Sorumluluğu:</strong> Paylaşılan makale, özet, ders notu, slayt, görsel ve kodların telif haklarının Kullanıcı&apos;ya ait olması veya Kullanıcı&apos;nın bunları paylaşma yetkisinin bulunması zorunludur. Üçüncü şahıslara, yayınevlerine, üniversite hocalarına veya kurumlara ait telifli eserlerin izinsiz şekilde platforma yüklenmesi kesinlikle yasaktır. Bu tür ihlallerin tüm hukuki ve cezai sorumluluğu yüklemeyi yapan Kullanıcı&apos;ya aittir.
             </li>
             <li>
-              <strong>Uyar-Kaldır Prosedürü:</strong> ideora, telif hakkı ihlali iddialarında 5651 Sayılı Kanun çerçevesinde &quot;Uyar-Kaldır&quot; prensibini benimser. Telif hakkı sahibi olan gerçek veya tüzel kişiler, hak ihlali barındırdığını iddia ettikleri içerikleri ve hak sahipliği belgelerini ideorasocial@gmail.com adresine bildirdikleri takdirde, ilgili içerik en geç 3 (üç) iş günü içerisinde incelenerek platformdan kalıcı olarak kaldırılır.
-            </li>
-            <li>
-              <strong>Lisans Verme:</strong> Kullanıcı, platformda yayınladığı halka açık her türlü yazılı, görsel veya sesli içeriğin platformda görüntülenmesi, paylaşılması, indekslenmesi ve platformun teknik olarak çalıştırılması amaçlarıyla ideora&apos;e dünya çapında, ücretsiz, süresiz ve geri alınamaz bir kullanım hakkı verdiğini kabul eder.
+              <strong>Lisans Verme:</strong> Kullanıcı, platformda yayınladığı halka açık her türlü yazılı, görsel veya sesli içeriğin platformda görüntülenmesi, paylaşılması, indekslenmesi ve platformun teknik olarak çalıştırılması amaçlarıyla ideora&apos;ya dünya çapında, ücretsiz, süresiz ve geri alınamaz bir kullanım hakkı verdiğini kabul eder.
             </li>
           </ul>
+
+          {/* 5651 UYAR-KALDIR İŞ AKIŞI KARTI */}
+          <div className="bg-zinc-100/80 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-700/60 rounded-2xl p-5 sm:p-6 space-y-4 mt-4">
+            <div className="flex items-center gap-2.5 text-zinc-900 dark:text-zinc-100 font-bold text-base">
+              <span className="flex h-2.5 w-2.5 rounded-full bg-brand-primary" />
+              <span>5651 Sayılı Kanun Uyar-Kaldır (Notice &amp; Takedown) Prosedürü ve 24 Saatlik İş Akışı</span>
+            </div>
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+              Telif hakkı veya kişilik hakkı ihlali iddiasında bulunan hak sahipleri, 5651 Sayılı Kanun uyarınca &quot;Uyar-Kaldır&quot; mekanizması kapsamında platformumuza başvurabilir. Başvurular aşağıdaki 4 aşamalı iş akışına göre en geç <strong>24 saat</strong> içerisinde sonuçlandırılır:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="p-3.5 rounded-xl bg-white dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-700/50 space-y-1.5">
+                <div className="flex items-center gap-2 font-semibold text-xs text-brand-primary">
+                  <span className="w-5 h-5 rounded-full bg-brand-primary/10 flex items-center justify-center text-[11px] font-bold">1</span>
+                  <span>İhbar ve Bildirim İletimi</span>
+                </div>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Hak sahibi veya vekili; ihlal edilen içeriğin doğrudan URL adresini, hak sahipliği tevsik belgelerini ve ihlal açıklamasını <strong>ideorasocial@gmail.com</strong> adresine veya İletişim sayfasındaki Uyar-Kaldır kategorisi üzerinden iletir.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-700/50 space-y-1.5">
+                <div className="flex items-center gap-2 font-semibold text-xs text-brand-primary">
+                  <span className="w-5 h-5 rounded-full bg-brand-primary/10 flex items-center justify-center text-[11px] font-bold">2</span>
+                  <span>24 Saat İçinde Değerlendirme</span>
+                </div>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Talebin ulaşmasını müteakip en geç <strong>24 (yirmi dört) saat</strong> içerisinde platform yetkilileri tarafından içerik ve sunulan belgeler hukuki ve teknik değerlendirmeye alınır.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-700/50 space-y-1.5">
+                <div className="flex items-center gap-2 font-semibold text-xs text-brand-primary">
+                  <span className="w-5 h-5 rounded-full bg-brand-primary/10 flex items-center justify-center text-[11px] font-bold">3</span>
+                  <span>İçeriğin Yayından Kaldırılması</span>
+                </div>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  İhlalin tespit edilmesi halinde şikayete konu makale, ders notu, yorum, görsel veya video gecikmeksizin platformdan kalıcı olarak kaldırılır ve erişimi engellenir.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-700/50 space-y-1.5">
+                <div className="flex items-center gap-2 font-semibold text-xs text-brand-primary">
+                  <span className="w-5 h-5 rounded-full bg-brand-primary/10 flex items-center justify-center text-[11px] font-bold">4</span>
+                  <span>Bilgilendirme &amp; Karşı Bildirim</span>
+                </div>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  İşlem sonucu başvuru sahibine e-posta ile iletilir. İçeriği yükleyen kullanıcının haksız kaldırma iddialarına karşı yasal mevzuat uyarınca itiraz ve karşı bildirim hakkı saklıdır.
+                </p>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* 5. VİDEO PAYLAŞIMLARI VE YASAL YÜKÜMLÜLÜKLER */}

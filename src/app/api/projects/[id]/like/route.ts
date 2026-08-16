@@ -3,8 +3,10 @@ import type { NextRequest } from 'next/server';
 import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { extractBearerToken } from '@/lib/utils';
+import { rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 interface Params {
   params: { id: string };
@@ -14,6 +16,17 @@ interface Params {
 // Beğeniyi aç/kapat (like toggle)
 export async function POST(request: NextRequest, { params }: Params) {
   const projectId = params.id;
+
+  // Rate limiting: 30 istek / 1 dakika
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  const limitResult = await rateLimit(ip, 'project:like', 30, 60 * 1000);
+  if (!limitResult.success) {
+    return NextResponse.json(
+      { error: 'Çok fazla istek. Lütfen daha sonra tekrar deneyin.' },
+      { status: 429 }
+    );
+  }
+
   const token = extractBearerToken(request.headers.get('Authorization'));
 
   if (!token) {
@@ -34,7 +47,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const isPost = !!postData;
     const likeTable = isPost ? 'post_likes' : 'project_likes';
     const idField = isPost ? 'post_id' : 'project_id';
-    const targetTable = isPost ? 'gonderiler' : 'projeler';
+    const targetTable = isPost ? 'posts' : 'projects';
 
     // Beğeni kaydının olup olmadığını kontrol et
     const { data: existingLike, error: checkError } = await supabaseAdmin
@@ -78,10 +91,14 @@ export async function POST(request: NextRequest, { params }: Params) {
       .eq(idField, projectId);
 
     // İlgili tablodaki likes_count değerini güncelle
-    await supabaseAdmin
+    const { error: updateCountError } = await supabaseAdmin
       .from(targetTable)
       .update({ likes_count: likeCount ?? 0 })
       .eq('id', projectId);
+
+    if (updateCountError) {
+      console.warn(`[Project Like] Failed to update likes_count on ${targetTable}:`, updateCountError);
+    }
 
     return NextResponse.json({ liked, likes_count: likeCount ?? 0 });
   } catch (err) {

@@ -5,6 +5,7 @@ import TopicDetailClient from './topic-detail-client';
 import ForumKaydetButonu from '@/components/forum/forum-kaydet-butonu';
 import KoleksiyonaEkleButonu from '@/components/shared/koleksiyona-ekle-butonu';
 import { formatDate } from '@/lib/utils';
+import { safeJsonLd } from '@/lib/json-ld';
 import { MessageSquare, Calendar, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ForumEntryWithAuthor } from '@/types';
@@ -228,7 +229,7 @@ export default async function TopicDetailPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <div className="max-w-4xl mx-auto px-4 py-8">
       {/* Geri */}

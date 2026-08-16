@@ -44,18 +44,19 @@ if (workbox) {
     })
   );
 
-  // 3. Feed & Anasayfa API Yanıtları (Stale While Revalidate Stratejisi)
+  // 3. Feed & Anasayfa API Yanıtları (Network First Stratejisi - Güncel Veri Öncelikli, Çevrimdışı Yedekli)
   workbox.routing.registerRoute(
     ({ url }) => url.pathname.startsWith('/api/init-home') || url.pathname.startsWith('/api/projects') || url.pathname.startsWith('/api/video'),
-    new workbox.strategies.StaleWhileRevalidate({
+    new workbox.strategies.NetworkFirst({
       cacheName: 'ideora-feed-api-cache-v2',
+      networkTimeoutSeconds: 3,
       plugins: [
         new workbox.cacheableResponse.CacheableResponsePlugin({
           statuses: [200],
         }),
         new workbox.expiration.ExpirationPlugin({
           maxEntries: 30,
-          maxAgeSeconds: 24 * 60 * 60, // 24 saat
+          maxAgeSeconds: 24 * 60 * 60, // Çevrimdışıyken 24 saate kadar yedek önbellek
         }),
       ],
     })

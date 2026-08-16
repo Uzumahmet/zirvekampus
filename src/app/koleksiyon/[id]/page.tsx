@@ -3,8 +3,9 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { supabaseAdmin } from '@/lib/supabase/server';
-import { FolderHeart, BookOpen, MessageSquare, ArrowLeft, Calendar, User } from 'lucide-react';
+import { FolderHeart, BookOpen, MessageSquare, ArrowLeft, Calendar, User, Video, Rocket } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
+import { safeJsonLd } from '@/lib/json-ld';
 
 interface Props {
   params: { id: string };
@@ -29,21 +30,59 @@ async function getCollectionData(id: string) {
   const { data: ogeler } = await supabaseAdmin
     .from('collection_items')
     .select('*')
-    .eq('koleksiyon_id', id);
+    .or(`koleksiyon_id.eq.${id},collection_id.eq.${id}`);
 
   const items = [];
   if (ogeler) {
     for (const oge of ogeler) {
-      if (oge.oge_tipi === 'article') {
+      const type = oge.oge_tipi || oge.item_type;
+      const ogeId = oge.oge_id || oge.item_id;
+
+      if (type === 'article') {
         const { data: art } = await supabaseAdmin
           .from('articles')
           .select(`
             id, title, slug, excerpt, cover_image, views_count, created_at,
             author:users!articles_author_id_fkey(display_name, username)
           `)
-          .eq('id', oge.oge_id)
+          .eq('id', ogeId)
           .single();
-        if (art) items.push({ ...oge, details: art });
+        if (art) items.push({ ...oge, oge_id: ogeId, oge_tipi: 'article', details: art });
+      } else if (type === 'video') {
+        const { data: vid } = await supabaseAdmin
+          .from('videos')
+          .select(`
+            id, title, description, video_url, thumbnail_url, duration_seconds, category, views_count, likes_count, created_at,
+            profiles(id, name, username, avatar_url),
+            author:users(id, display_name, username, avatar_url)
+          `)
+          .eq('id', ogeId)
+          .single();
+        if (vid) {
+          const authorObj: any = vid.author || vid.profiles || {};
+          items.push({
+            ...oge,
+            oge_id: ogeId,
+            oge_tipi: 'video',
+            details: {
+              ...vid,
+              author: {
+                username: authorObj.username || 'kampuslu',
+                display_name: authorObj.display_name || authorObj.name || 'ideora Üyesi',
+              },
+            },
+          });
+        }
+      } else if (type === 'project') {
+        const { data: prj } = await supabaseAdmin
+          .from('projects')
+          .select(`
+            id, title, slug, description, cover_image_url, views_count, created_at,
+            author:users!projects_author_id_fkey(display_name, username)
+          `)
+          .eq('id', ogeId)
+          .single();
+        if (prj) items.push({ ...oge, oge_id: ogeId, oge_tipi: 'project', details: prj });
       } else {
         const { data: frm } = await supabaseAdmin
           .from('forum_threads')
@@ -51,9 +90,9 @@ async function getCollectionData(id: string) {
             id, title, slug, created_at,
             creator:users!forum_threads_author_id_fkey(display_name, username)
           `)
-          .eq('id', oge.oge_id)
+          .eq('id', ogeId)
           .single();
-        if (frm) items.push({ ...oge, details: frm });
+        if (frm) items.push({ ...oge, oge_id: ogeId, oge_tipi: 'forum', details: frm });
       }
     }
   }
@@ -122,9 +161,13 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
         '@type': 'ListItem',
         position: index + 1,
         url: oge.oge_tipi === 'article' 
-          ? `${appUrl}/makale/${oge.details.slug}`
-          : `${appUrl}/forum/${oge.details.slug}`,
-        name: oge.details.title,
+          ? `${appUrl}/makale/${oge.details?.slug || oge.oge_id}`
+          : oge.oge_tipi === 'video'
+          ? `${appUrl}/#video-${oge.oge_id}`
+          : oge.oge_tipi === 'project'
+          ? `${appUrl}/projeler/${oge.details?.slug || oge.oge_id}`
+          : `${appUrl}/forum/${oge.details?.slug || oge.oge_id}`,
+        name: oge.details?.title || 'Koleksiyon Öğesi',
       })),
     },
   };
@@ -133,7 +176,7 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -209,37 +252,61 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
           ) : (
             <div className="space-y-3">
               {ogeler.map((oge: Record<string, any>) => {
-                const isArticle = oge.oge_tipi === 'article';
+                const type = oge.oge_tipi || 'article';
+                const isArticle = type === 'article';
+                const isVideo = type === 'video';
+                const isProject = type === 'project';
+
+                let itemUrl = `/forum/${oge.details?.slug || oge.oge_id}`;
+                let badgeLabel = 'Forum Konusu';
+                let badgeColor = 'bg-blue-500/10 text-blue-400';
+                let Icon = MessageSquare;
+
+                if (isArticle) {
+                  itemUrl = `/makale/${oge.details?.slug || oge.oge_id}`;
+                  badgeLabel = 'Makale';
+                  badgeColor = 'bg-brand-primary/10 text-brand-primary';
+                  Icon = BookOpen;
+                } else if (isVideo) {
+                  itemUrl = `/#video-${oge.oge_id}`;
+                  badgeLabel = 'Kampüs Video';
+                  badgeColor = 'bg-rose-500/10 text-rose-400';
+                  Icon = Video;
+                } else if (isProject) {
+                  itemUrl = `/projeler/${oge.details?.slug || oge.oge_id}`;
+                  badgeLabel = 'Proje';
+                  badgeColor = 'bg-amber-500/10 text-amber-400';
+                  Icon = Rocket;
+                }
+
                 return (
                   <Link
                     key={oge.oge_id}
-                    href={isArticle ? `/makale/${oge.details.slug}` : `/forum/${oge.details.slug}`}
+                    href={itemUrl}
                     className="flex items-center justify-between p-5 bg-card border border-border rounded-xl hover:border-brand-primary/30 transition-all duration-200 group"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <div className={`p-2.5 rounded-lg flex-shrink-0 ${
-                        isArticle ? 'bg-brand-primary/10 text-brand-primary' : 'bg-blue-500/10 text-blue-400'
-                      }`}>
-                        {isArticle ? <BookOpen className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                      <div className={`p-2.5 rounded-lg flex-shrink-0 ${badgeColor}`}>
+                        <Icon className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          {isArticle ? 'Makale' : 'Forum Konusu'}
+                          {badgeLabel}
                         </span>
                         <h3 className="font-bold text-sm sm:text-base text-foreground group-hover:text-brand-primary transition-colors truncate mt-0.5 leading-snug">
-                          {oge.details.title}
+                          {oge.details?.title}
                         </h3>
                       </div>
                     </div>
 
                     <div className="text-right text-xs text-muted-foreground hidden sm:block">
-                      {isArticle && oge.details.author && (
+                      {oge.details?.author && (
                         <span>Yazar: @{oge.details.author.username}</span>
                       )}
-                      {!isArticle && oge.details.creator && (
+                      {oge.details?.creator && (
                         <span>Açan: @{oge.details.creator.username}</span>
                       )}
-                      <span className="block text-[10px]">{formatDate(oge.details.created_at)}</span>
+                      <span className="block text-[10px]">{formatDate(oge.details?.created_at || oge.created_at)}</span>
                     </div>
                   </Link>
                 );
@@ -251,3 +318,5 @@ export default async function KoleksiyonDetayPage({ params }: Props) {
     </>
   );
 }
+
+

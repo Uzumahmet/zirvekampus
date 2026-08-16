@@ -50,3 +50,5 @@ env:
     secret: email-user
   - variable: EMAIL_PASS
     secret: email-pass
+  - variable: DEVICE_AUTH_SECRET
+    secret: device-auth-secret

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shield, ShieldAlert, ShieldCheck, ArrowLeft, FileText } from 'lucide-react';
+import { safeJsonLd } from '@/lib/json-ld';
 
 export const metadata: Metadata = {
   title: 'Hukuki Sözleşmeler & Kullanım Şartları | ideora',
@@ -47,7 +48,7 @@ export default function SozlesmelerHubPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-12">
         {/* Üst Bilgi ve Navigasyon */}
@@ -163,12 +164,12 @@ export default function SozlesmelerHubPage() {
             </div>
             <div className="prose dark:prose-invert text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed space-y-3">
               <p>
-                ideora, kullanıcı verilerini kişisel veri simsarlarına satmaz. Platformun sürdürülebilirliğini sağlamak amacıyla Google AdSense reklam hizmetini kullanabilir.
+                ideora, kullanıcı verilerini kişisel veri simsarlarına satmaz. Platformun sürdürülebilirliğini sağlamak ve altyapı giderlerini finanse etmek amacıyla GVK Mükerrer Madde 20/B istisnası kapsamında Google AdSense reklam hizmetini kullanır.
               </p>
               <ul className="list-disc pl-5 space-y-1">
                 <li><strong>Fakülte Bilgisi Gizleme:</strong> Profil ayarlarından fakülte bilginizi kamuya açık profilinizde gizleyebilirsiniz.</li>
-                <li><strong>Çerez Kullanımı:</strong> Oturum sürekliliği için zorunlu çerezler ile reklam sunumu/kişiselleştirmesi için Google AdSense çerezleri kullanılır.</li>
-                <li><strong>Bulut ve Servis Altyapısı:</strong> Kimlik doğrulama Google Firebase, reklam servisleri Google AdSense, veritabanı Supabase, medya depolama Cloudflare R2 üzerinde tutulur.</li>
+                <li><strong>Çerez Kullanımı:</strong> Oturum sürekliliği için zorunlu çerezler ile reklam sunumu ve istatistikler için çerezler kullanılır.</li>
+                <li><strong>Yurtdışı Bulut Altyapısı (KVKK m. 9):</strong> Kimlik doğrulama Google Firebase (ABD), veritabanı Supabase (Frankfurt/AWS), medya depolama Cloudflare R2 (ABD) üzerinde standart sözleşme hükümleri ve açık rıza ile barındırılır.</li>
               </ul>
             </div>
           </section>
@@ -187,12 +188,13 @@ export default function SozlesmelerHubPage() {
             </div>
             <div className="prose dark:prose-invert text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed space-y-3">
               <p>
-                6698 sayılı KVKK Madde 10 uyarınca veri sorumlusu Ahmet Can Üzüm tarafından üyelerin bilgilendirilmesi amacıyla hazırlanmıştır.
+                6698 sayılı KVKK Madde 10 ve Madde 9 uyarınca Veri Sorumlusu olarak ideora Platform Yönetimi tarafından üyelerin ve ziyaretçilerin bilgilendirilmesi amacıyla hazırlanmıştır.
               </p>
               <ul className="list-disc pl-5 space-y-1">
-                <li><strong>İşlenen Veriler:</strong> Kimlik (görünen ad, kullanıcı adı), iletişim (e-posta), fakülte/bölüm, kullanıcı içerikleri, işlem güvenliği logları.</li>
-                <li><strong>Doğrudan Veri Silme:</strong> Kullanıcılar istedikleri an Hesap Ayarları panelindeki &quot;Hesabı Sil&quot; butonuyla tüm verilerini ve üyeliklerini anında kalıcı olarak silebilir.</li>
-                <li><strong>Başvuru:</strong> KVKK Madde 11 kapsamındaki haklarınız için ideorasocial@gmail.com adresinden iletişime geçebilirsiniz.</li>
+                <li><strong>İşlenen Veriler:</strong> Kimlik (ad, soyad, kullanıcı adı, UID), iletişim (e-posta), fakülte/bölüm, kullanıcı içerikleri ve işlem güvenliği logları.</li>
+                <li><strong>Yurtdışına Veri Aktarımı (KVKK m. 9):</strong> Firebase, Supabase ve Cloudflare R2 altyapıları üzerinden standart sözleşme hükümleri ve açık rıza kapsamında gerçekleştirilir.</li>
+                <li><strong>Gelir Modeli:</strong> Google AdSense reklam gelirleri 193 Sayılı GVK Mükerrer Madde 20/B istisnası kapsamında vergilendirilmektedir.</li>
+                <li><strong>Doğrudan Veri Silme &amp; Başvuru:</strong> Hesaplar Merkezi&apos;nden tek tıkla &quot;Hesabı Sil&quot; imkanı sunulur; diğer talepler için resmi iletişim adresi ideorasocial@gmail.com&apos;dur.</li>
               </ul>
             </div>
           </section>

@@ -104,7 +104,7 @@ BÖLÜM 3: KVKK AYDINLATMA METNİ (TAM METİN)
 Son Güncelleme: 17 Temmuz 2026
 
 1. VERİ SORUMLUSUNUN KİMLİĞİ:
-Veri sorumlusu sıfatı, platform veri tabanı altyapısına münhasıran erişim yetkisi bulunan kurucu ve geliştirici Ahmet Can Üzüm'e aittir. İletişim: ideorasocial@gmail.com.
+Veri sorumlusu sıfatı, platform veri tabanı altyapısına ve teknik operasyonlara münhasıran erişim yetkisi bulunan ideora Platform Yönetimi'ne aittir. İletişim: ideorasocial@gmail.com.
 
 2. İŞLENEN KİŞİSEL VERİLER:
 Kimlik verileri (görünen ad, kullanıcı adı, UID), iletişim verileri (e-posta), eğitim verileri (fakülte, bölüm), profil verileri (biyo, sosyal ağlar), kullanıcı içerikleri (makaleler, forum girdileri, projeler, zaman kapsülü gönderileri), teknik loglar.

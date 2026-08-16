@@ -2,7 +2,93 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Script from 'next/script';
 import { Cookie, X } from 'lucide-react';
+
+export const COOKIE_CONSENT_KEY = 'ideora_cookie_consent';
+export const COOKIE_CONSENT_EVENT = 'cookie-consent-updated';
+
+/**
+ * AdSense & Google Analytics Script Wrapper
+ * ──────────────────────────────────────────
+ * Yalnızca kullanıcı çerezleri onayladığında ('accepted')
+ * AdSense ve Google Analytics scriptlerini dinamik olarak enjekte eder.
+ */
+export function CookieConsentScripts() {
+  const [consent, setConsent] = useState<'accepted' | 'declined' | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(COOKIE_CONSENT_KEY) as 'accepted' | 'declined' | null;
+      if (saved) {
+        setConsent(saved);
+      }
+    } catch {}
+
+    const handleConsentUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<{ consent: 'accepted' | 'declined' }>;
+      if (customEvent.detail?.consent) {
+        setConsent(customEvent.detail.consent);
+      }
+    };
+
+    window.addEventListener(COOKIE_CONSENT_EVENT, handleConsentUpdate);
+    return () => {
+      window.removeEventListener(COOKIE_CONSENT_EVENT, handleConsentUpdate);
+    };
+  }, []);
+
+  if (consent !== 'accepted') {
+    return null;
+  }
+
+  const gaId =
+    process.env.NEXT_PUBLIC_GA_ID ||
+    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ||
+    'G-9BKBG86F8J';
+
+  const adsenseId =
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ||
+    process.env.NEXT_PUBLIC_ADSENSE_ID ||
+    '';
+
+  return (
+    <>
+      {gaId && (
+        <>
+          <Script
+            id="google-analytics-tag"
+            strategy="afterInteractive"
+            src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+          />
+          <Script
+            id="google-analytics-init"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${gaId}', {
+                  page_path: window.location.pathname,
+                });
+              `,
+            }}
+          />
+        </>
+      )}
+
+      {adsenseId && (
+        <Script
+          id="google-adsense-tag"
+          strategy="afterInteractive"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseId}`}
+          crossOrigin="anonymous"
+        />
+      )}
+    </>
+  );
+}
 
 /**
  * Çerez Onay Banner'ı (KVKK / GDPR Uyumlu)
@@ -14,22 +100,38 @@ export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // localStorage'da tercih yoksa banner'ı göster
-    const consent = localStorage.getItem('zk_cookie_consent');
-    if (!consent) {
-      // Kısa gecikme ile göster (sayfa yüklenmesini engellemesin)
-      const timer = setTimeout(() => setVisible(true), 1500);
-      return () => clearTimeout(timer);
-    }
+    try {
+      // localStorage'da tercih yoksa banner'ı göster
+      const consent = localStorage.getItem(COOKIE_CONSENT_KEY);
+      if (!consent) {
+        // Kısa gecikme ile göster (sayfa yüklenmesini engellemesin)
+        const timer = setTimeout(() => setVisible(true), 1500);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
   }, []);
 
   const handleAccept = () => {
-    localStorage.setItem('zk_cookie_consent', 'accepted');
+    try {
+      localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted');
+    } catch {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(COOKIE_CONSENT_EVENT, { detail: { consent: 'accepted' } })
+      );
+    }
     setVisible(false);
   };
 
   const handleDecline = () => {
-    localStorage.setItem('zk_cookie_consent', 'declined');
+    try {
+      localStorage.setItem(COOKIE_CONSENT_KEY, 'declined');
+    } catch {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(COOKIE_CONSENT_EVENT, { detail: { consent: 'declined' } })
+      );
+    }
     setVisible(false);
   };
 

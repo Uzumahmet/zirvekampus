@@ -60,7 +60,8 @@ function GirisYapContent() {
   const [displayName, setDisplayName] = useState('');
   const [registerUsername, setRegisterUsername] = useState('');
   const [registerEmail, setRegisterEmail] = useState('');
-  const [kvkkApproved, setKvkkApproved] = useState(false);
+  const [termsApproved, setTermsApproved] = useState(false);
+  const [crossBorderConsent, setCrossBorderConsent] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -370,8 +371,13 @@ function GirisYapContent() {
     e.preventDefault();
     setError('');
 
-    if (!kvkkApproved) {
-      setError('Lütfen Kullanıcı Sözleşmesini ve Gizlilik Politikasını onaylayın.');
+    if (!termsApproved) {
+      setError('Lütfen Kullanıcı Sözleşmesi, Gizlilik Politikası ve KVKK Aydınlatma Metni\'ni onaylayın.');
+      return;
+    }
+
+    if (!crossBorderConsent) {
+      setError('Lütfen KVKK m. 9 kapsamındaki Yurtdışı Veri Aktarımı Açık Rıza Onayı\'nı verin.');
       return;
     }
 
@@ -1078,30 +1084,41 @@ function GirisYapContent() {
                         )}
                       </div>
 
-                      {/* KVKK Aydınlatma Metni (Bilgilendirme) */}
-                      <p className="text-[11px] text-muted-foreground leading-snug px-1">
-                        Kişisel verilerinizin nasıl işlendiğini{' '}
-                        <Link href="/sozlesmeler/kvkk" target="_blank" className="text-brand-primary hover:underline font-bold">
-                          KVKK Aydınlatma Metni
-                        </Link>
-                        &apos;nde bulabilirsiniz.
-                      </p>
+                      {/* Onay Kutuları */}
+                      <div className="flex flex-col gap-2.5 my-1 p-1">
+                        {/* 1. Kullanıcı Sözleşmesi & KVKK Aydınlatma Metni (Zorunlu) */}
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            type="checkbox"
+                            id="registerTermsApproved"
+                            checked={termsApproved}
+                            onChange={(e) => setTermsApproved(e.target.checked)}
+                            className="mt-0.5 rounded text-brand-primary focus:ring-brand-primary h-4 w-4 shrink-0 cursor-pointer"
+                          />
+                          <label htmlFor="registerTermsApproved" className="text-[11px] text-muted-foreground leading-snug select-none cursor-pointer">
+                            <Link href="/sozlesmeler/kullanici-sozlesmesi" target="_blank" className="text-brand-primary hover:underline font-bold">Kullanıcı Sözleşmesi</Link>&apos;ni,{' '}
+                            <Link href="/sozlesmeler/gizlilik-politikasi" target="_blank" className="text-brand-primary hover:underline font-bold">Gizlilik Politikası</Link>&apos;nı ve{' '}
+                            <Link href="/sozlesmeler/kvkk" target="_blank" className="text-brand-primary hover:underline font-bold">KVKK Aydınlatma Metni</Link>&apos;ni okudum, kabul ediyorum.{' '}
+                            <span className="text-destructive font-bold" title="Zorunlu Alan">*</span>
+                          </label>
+                        </div>
 
-                      {/* Kullanıcı Sözleşmesi ve Gizlilik Politikası Onay Kutusu */}
-                      <div className="flex items-start gap-2.5 p-1">
-                        <input
-                          type="checkbox"
-                          id="kvkkApproved"
-                          checked={kvkkApproved}
-                          onChange={(e) => setKvkkApproved(e.target.checked)}
-                          className="mt-0.5 rounded text-brand-primary focus:ring-brand-primary h-4 w-4"
-                        />
-                        <label htmlFor="kvkkApproved" className="text-[11px] text-muted-foreground leading-snug select-none">
-                          <Link href="/sozlesmeler/kullanici-sozlesmesi" target="_blank" className="text-brand-primary hover:underline font-bold">Kullanıcı Sözleşmesi&apos;ni</Link>{' '}
-                          ve{' '}
-                          <Link href="/sozlesmeler/gizlilik-politikasi" target="_blank" className="text-brand-primary hover:underline font-bold">Gizlilik Politikası&apos;nı</Link>{' '}
-                          okudum, kabul ediyorum. Hiçbir sorumluluk beyanını kabul etmediğimi beyan ederim.
-                        </label>
+                        {/* 2. KVKK m. 9 Yurtdışı Bulut Veri Aktarımı Açık Rıza Onayı (Açık Rıza) */}
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            type="checkbox"
+                            id="registerCrossBorderConsent"
+                            checked={crossBorderConsent}
+                            onChange={(e) => setCrossBorderConsent(e.target.checked)}
+                            className="mt-0.5 rounded text-brand-primary focus:ring-brand-primary h-4 w-4 shrink-0 cursor-pointer"
+                          />
+                          <label htmlFor="registerCrossBorderConsent" className="text-[11px] text-muted-foreground leading-snug select-none cursor-pointer">
+                            Kişisel verilerimin, platform hizmetlerinin sağlanabilmesi amacıyla{' '}
+                            <Link href="/sozlesmeler/kvkk" target="_blank" className="text-brand-primary hover:underline font-bold">KVKK m. 9</Link> uyarınca yurtdışında mukim güvenli bulut altyapılarına (Firebase, Supabase, Cloudflare R2) aktarılmasına ilişkin{' '}
+                            <Link href="/sozlesmeler/gizlilik-politikasi" target="_blank" className="text-brand-primary hover:underline font-bold">Açık Rıza Metni</Link>&apos;ni okudum ve onaylıyorum.{' '}
+                            <span className="text-destructive font-bold" title="Zorunlu Alan">*</span>
+                          </label>
+                        </div>
                       </div>
 
                       {/* Kayıt Butonu */}

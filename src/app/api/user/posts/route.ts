@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { verifyFirebaseToken } from '@/lib/firebase/admin';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { extractBearerToken } from '@/lib/utils';
+import { sanitizeHtml } from '@/lib/sanitize';
+import { deleteRemovedR2Media } from '@/lib/storage/r2';
 
 export async function POST(request: Request) {
   try {
@@ -250,3 +253,212 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: (error as Error)?.message || 'Sunucu hatası' }, { status: 500 });
   }
 }
+
+// PATCH /api/user/posts - Gönderi düzenleme (Yazar / Admin / Editor)
+export async function PATCH(request: Request) {
+  try {
+    const authHeader = request.headers.get('Authorization');
+    const token = extractBearerToken(authHeader);
+    if (!token) {
+      return NextResponse.json({ error: 'Yetkisiz erişim' }, { status: 401 });
+    }
+
+    const decodedToken = await verifyFirebaseToken(token);
+    const userId = decodedToken.uid;
+
+    const body = await request.json();
+    const { id, postId, content, imageUrls, mediaUrls, contributors } = body as {
+      id?: string;
+      postId?: string;
+      content?: string;
+      imageUrls?: string[];
+      mediaUrls?: string[];
+      contributors?: string[];
+    };
+
+    const targetPostId = id || postId;
+    if (!targetPostId) {
+      return NextResponse.json({ error: 'Gönderi ID zorunludur.' }, { status: 400 });
+    }
+
+    // 1. Postu veritabanından bul
+    let existingPost: any = null;
+    const { data: pData } = await supabaseAdmin
+      .from('posts')
+      .select('*')
+      .eq('id', targetPostId)
+      .maybeSingle();
+
+    if (pData) {
+      existingPost = pData;
+    } else {
+      const { data: gData } = await supabaseAdmin
+        .from('gonderiler')
+        .select('*')
+        .eq('id', targetPostId)
+        .maybeSingle();
+      if (gData) {
+        existingPost = gData;
+      }
+    }
+
+    if (!existingPost) {
+      return NextResponse.json({ error: 'Gönderi bulunamadı.' }, { status: 404 });
+    }
+
+    // 2. Yetki kontrolü (Yazar veya Admin/Editor)
+    const { data: userProfile } = await supabaseAdmin
+      .from('users')
+      .select('role')
+      .eq('id', userId)
+      .maybeSingle();
+    const isAdminOrEditor = ['admin', 'editor'].includes(userProfile?.role || '');
+    const isAuthor = existingPost.author_id === userId;
+
+    if (!isAuthor && !isAdminOrEditor) {
+      return NextResponse.json({ error: 'Bu gönderiyi düzenleme yetkiniz yok.' }, { status: 403 });
+    }
+
+    // 3. Etiketleri güncelle / çıkar
+    if (content && typeof content === 'string') {
+      const hashtagRegex = /#([a-zA-Z0-9çıüğöşÇİÜĞÖŞ_]+)/g;
+      const extractedTags: string[] = [];
+      let match;
+      while ((match = hashtagRegex.exec(content)) !== null) {
+        const tag = match[1].toLowerCase().trim();
+        if (tag && !extractedTags.includes(tag)) {
+          extractedTags.push(tag);
+        }
+      }
+
+      if (extractedTags.length > 0) {
+        try {
+          for (const tagName of extractedTags) {
+            const cleanName = tagName.trim();
+            const slug = cleanName
+              .toLowerCase()
+              .replace(/ğ/g, 'g')
+              .replace(/ü/g, 'u')
+              .replace(/ş/g, 's')
+              .replace(/ı/g, 'i')
+              .replace(/ö/g, 'o')
+              .replace(/ç/g, 'c')
+              .replace(/[^a-z0-9]/g, '-')
+              .replace(/-+/g, '-')
+              .replace(/^-|-$/g, '');
+
+            const { data: existingTag } = await supabaseAdmin
+              .from('topics')
+              .select('id')
+              .eq('name', cleanName)
+              .maybeSingle();
+
+            if (!existingTag) {
+              await supabaseAdmin.from('topics').insert({
+                name: cleanName,
+                slug: slug || `tag-${Date.now()}`
+              });
+            }
+          }
+        } catch (tagErr) {
+          console.error('[Posts API PATCH] Etiket senkronizasyon hatası:', tagErr);
+        }
+      }
+    }
+
+    // 4. Çıkarılan R2 medyalarını temizle
+    await deleteRemovedR2Media(existingPost, body).catch((err) => {
+      console.warn('[Posts API PATCH] Removed R2 media cleanup warning:', err);
+    });
+
+    // 5. Güncelleme payload'ı hazırla
+    const targetMediaUrls = imageUrls || mediaUrls;
+    const sanitizedContent = content !== undefined ? sanitizeHtml(content.trim()) : undefined;
+
+    const updateFields: Record<string, any> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (sanitizedContent !== undefined) {
+      updateFields.content = sanitizedContent;
+      updateFields.description = sanitizedContent; // uyumluluk için
+    }
+    if (targetMediaUrls !== undefined) {
+      updateFields.media_urls = targetMediaUrls;
+      updateFields.image_urls = targetMediaUrls; // uyumluluk için
+    }
+
+    let updatedPost: any = null;
+    let updateError: any = null;
+
+    // posts tablosunu güncelle
+    let res = await supabaseAdmin
+      .from('posts')
+      .update(updateFields)
+      .eq('id', targetPostId)
+      .select()
+      .maybeSingle();
+
+    if (res.error) {
+      // Sadece content / media_urls ile dene
+      const cleanUpdate: Record<string, any> = { updated_at: new Date().toISOString() };
+      if (sanitizedContent !== undefined) cleanUpdate.content = sanitizedContent;
+      if (targetMediaUrls !== undefined) cleanUpdate.media_urls = targetMediaUrls;
+
+      res = await supabaseAdmin
+        .from('posts')
+        .update(cleanUpdate)
+        .eq('id', targetPostId)
+        .select()
+        .maybeSingle();
+    }
+
+    if (res.error) {
+      // gonderiler tablosunda dene
+      res = await supabaseAdmin
+        .from('gonderiler')
+        .update(updateFields)
+        .eq('id', targetPostId)
+        .select()
+        .maybeSingle();
+    }
+
+    updatedPost = res.data;
+    updateError = res.error;
+
+    if (updateError) {
+      console.error('[Posts API PATCH] Güncelleme hatası:', updateError);
+      return NextResponse.json({ error: updateError.message || 'Gönderi güncellenemedi.' }, { status: 500 });
+    }
+
+    // Ekip arkadaşları daveti güncellemesi (varsa)
+    if (Array.isArray(contributors) && contributors.length > 0) {
+      const taggedContributors = contributors.filter((cId) => cId !== userId);
+      if (taggedContributors.length > 0) {
+        try {
+          const inviteRecords = taggedContributors.map((inviteeId) => ({
+            target_type: 'post',
+            target_id: targetPostId,
+            target_title: (sanitizedContent || existingPost.content || 'Gönderi').slice(0, 35),
+            inviter_id: userId,
+            invitee_id: inviteeId,
+            status: 'pending',
+          }));
+          await supabaseAdmin
+            .from('contributor_invitations')
+            .upsert(inviteRecords, { onConflict: 'target_type,target_id,invitee_id' });
+        } catch (inviteErr) {
+          console.warn('[Posts API PATCH] Davetler kaydedilirken uyarı:', inviteErr);
+        }
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      post: updatedPost || { id: targetPostId, ...updateFields },
+    });
+  } catch (error) {
+    console.error('[Posts API PATCH] Sunucu hatası:', error);
+    return NextResponse.json({ error: (error as Error)?.message || 'Sunucu hatası' }, { status: 500 });
+  }
+}
+

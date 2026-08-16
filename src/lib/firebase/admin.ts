@@ -71,11 +71,12 @@ const adminApp = initializeFirebaseAdmin();
  * Gelen HTTP isteğindeki Firebase ID Token'ını doğrular.
  *
  * @param token - İstemciden gelen Firebase ID Token (Bearer token)
+ * @param checkRevoked - Token iptal edilmiş veya kullanıcı devre dışı bırakılmış mı kontrol et
  * @returns Doğrulanmış token içindeki kullanıcı bilgileri (uid, email, vb.)
  * @throws Token geçersiz veya süresi dolmuşsa hata fırlatır
  */
-export async function verifyFirebaseToken(token: string): Promise<DecodedIdToken> {
-  return getAuth(adminApp).verifyIdToken(token);
+export async function verifyFirebaseToken(token: string, checkRevoked: boolean = false): Promise<DecodedIdToken> {
+  return getAuth(adminApp).verifyIdToken(token, checkRevoked);
 }
 
 /**
@@ -145,6 +146,12 @@ export async function generateCustomToken(targetUid: string): Promise<string> {
 }
 
 export const adminAuth = getAuth(adminApp);
+
+export const admin = {
+  auth: (app?: App) => getAuth(app || adminApp),
+  storage: (app?: App) => getStorage(app || adminApp),
+  app: () => adminApp,
+};
 
 import { getStorage } from 'firebase-admin/storage';
 

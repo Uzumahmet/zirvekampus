@@ -79,34 +79,62 @@ export async function GET(request: Request) {
           .in('koleksiyon_id', colIds);
 
         const ogelerData = allOgeler || [];
-        const articleIds = Array.from(new Set(ogelerData.filter(o => o.oge_tipi === 'article').map(o => o.oge_id)));
-        const forumIds = Array.from(new Set(ogelerData.filter(o => o.oge_tipi !== 'article').map(o => o.oge_id)));
+        const articleIds = Array.from(new Set(ogelerData.filter(o => (o.oge_tipi || o.item_type) === 'article').map(o => o.oge_id || o.item_id)));
+        const forumIds = Array.from(new Set(ogelerData.filter(o => ['forum', 'forum_topic'].includes(o.oge_tipi || o.item_type)).map(o => o.oge_id || o.item_id)));
+        const videoIds = Array.from(new Set(ogelerData.filter(o => (o.oge_tipi || o.item_type) === 'video').map(o => o.oge_id || o.item_id)));
+        const projectIds = Array.from(new Set(ogelerData.filter(o => (o.oge_tipi || o.item_type) === 'project').map(o => o.oge_id || o.item_id)));
+        const postIds = Array.from(new Set(ogelerData.filter(o => ['post', 'gonderi'].includes(o.oge_tipi || o.item_type)).map(o => o.oge_id || o.item_id)));
 
-        const [articlesResult, forumsResult] = await Promise.all([
+        const [articlesResult, forumsResult, videosResult, projectsResult, postsResult] = await Promise.all([
           articleIds.length > 0
             ? supabaseAdmin.from('articles').select('id, title, slug').in('id', articleIds)
             : Promise.resolve({ data: [] }),
           forumIds.length > 0
             ? supabaseAdmin.from('forum_threads').select('id, title, slug').in('id', forumIds)
             : Promise.resolve({ data: [] }),
+          videoIds.length > 0
+            ? supabaseAdmin.from('videos').select('id, title, thumbnail_url, video_url').in('id', videoIds)
+            : Promise.resolve({ data: [] }),
+          projectIds.length > 0
+            ? supabaseAdmin.from('projects').select('id, title, slug').in('id', projectIds)
+            : Promise.resolve({ data: [] }),
+          postIds.length > 0
+            ? supabaseAdmin.from('posts').select('id, content, media_urls').in('id', postIds)
+            : Promise.resolve({ data: [] }),
         ]);
 
-        const articleMap = new Map((articlesResult.data || []).map((a: { id: string; title: string; slug: string }) => [a.id, a]));
-        const forumMap = new Map((forumsResult.data || []).map((f: { id: string; title: string; slug: string }) => [f.id, f]));
+        const articleMap = new Map((articlesResult.data || []).map((a: any) => [a.id, a]));
+        const forumMap = new Map((forumsResult.data || []).map((f: any) => [f.id, f]));
+        const videoMap = new Map((videosResult.data || []).map((v: any) => [v.id, v]));
+        const projectMap = new Map((projectsResult.data || []).map((p: any) => [p.id, p]));
+        const postMap = new Map((postsResult.data || []).map((p: any) => [p.id, p]));
 
         const ogelerByColId: Record<string, unknown[]> = {};
-        ogelerData.forEach((oge: { koleksiyon_id: string; oge_tipi: string; oge_id: string }) => {
-          if (!ogelerByColId[oge.koleksiyon_id]) ogelerByColId[oge.koleksiyon_id] = [];
+        ogelerData.forEach((oge: any) => {
+          const colId = oge.koleksiyon_id || oge.collection_id;
+          const ogeType = oge.oge_tipi || oge.item_type;
+          const ogeId = oge.oge_id || oge.item_id;
+
+          if (!ogelerByColId[colId]) ogelerByColId[colId] = [];
           let details = null;
-          if (oge.oge_tipi === 'article') {
-            const art = articleMap.get(oge.oge_id);
+          if (ogeType === 'article') {
+            const art = articleMap.get(ogeId);
             if (art) details = { title: art.title, slug: art.slug };
+          } else if (ogeType === 'video') {
+            const vid = videoMap.get(ogeId);
+            if (vid) details = { title: vid.title, thumbnail_url: vid.thumbnail_url, video_url: vid.video_url };
+          } else if (ogeType === 'project') {
+            const prj = projectMap.get(ogeId);
+            if (prj) details = { title: prj.title, slug: prj.slug };
+          } else if (ogeType === 'post' || ogeType === 'gonderi') {
+            const pst = postMap.get(ogeId);
+            if (pst) details = { title: (pst.content || 'Gönderi').slice(0, 40), content: pst.content };
           } else {
-            const frm = forumMap.get(oge.oge_id);
+            const frm = forumMap.get(ogeId);
             if (frm) details = { title: frm.title, slug: frm.slug };
           }
           if (details) {
-            ogelerByColId[oge.koleksiyon_id].push({ ...oge, ...details });
+            ogelerByColId[colId].push({ ...oge, oge_id: ogeId, oge_tipi: ogeType, ...details });
           }
         });
 

@@ -1805,7 +1805,7 @@ export default function PostCreateForm({
                   )}
                 </div>
                 <span className="font-semibold text-sm text-foreground">
-                  {dbUser?.username ?? 'ahmettuzm_'}
+                  {dbUser?.username ?? 'kullanici'}
                 </span>
               </div>
 

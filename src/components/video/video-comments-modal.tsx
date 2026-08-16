@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { X, Send, Loader2, MessageSquare, Flag } from 'lucide-react';
+import { X, Send, Loader2, MessageSquare, Flag, Trash2 } from 'lucide-react';
 import { useAuth } from '@/app/providers';
 import { useModals } from '@/context/modal-context';
 
@@ -24,6 +24,7 @@ interface VideoCommentsModalProps {
   videoId: string;
   commentsCount: number;
   onCommentAdded?: () => void;
+  onCommentDeleted?: () => void;
 }
 
 export const VideoCommentsModal: React.FC<VideoCommentsModalProps> = ({
@@ -32,6 +33,7 @@ export const VideoCommentsModal: React.FC<VideoCommentsModalProps> = ({
   videoId,
   commentsCount,
   onCommentAdded,
+  onCommentDeleted,
 }) => {
   const { isAuthenticated, firebaseUser, dbUser } = useAuth();
   const { openReportModal } = useModals();
@@ -95,6 +97,31 @@ export const VideoCommentsModal: React.FC<VideoCommentsModalProps> = ({
     }
   };
 
+  const handleDeleteComment = async (commentId: string) => {
+    if (!firebaseUser) return;
+    if (!window.confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
+
+    try {
+      const res = await fetch(`/api/video/${videoId}/comment?commentId=${commentId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${firebaseUser.idToken}`,
+        },
+      });
+
+      if (res.ok) {
+        setComments((prev) => prev.filter((c) => c.id !== commentId));
+        if (onCommentDeleted) onCommentDeleted();
+      } else {
+        const data = await res.json();
+        setError(data.error || 'Yorum silinemedi.');
+      }
+    } catch (err) {
+      console.error('Delete comment error:', err);
+      setError('Yorum silinirken bağlantı hatası oluştu.');
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -134,46 +161,61 @@ export const VideoCommentsModal: React.FC<VideoCommentsModalProps> = ({
               <p className="text-xs">İlk yorumu sen yazarak sohbeti başlat!</p>
             </div>
           ) : (
-            comments.map((comment) => (
-              <div key={comment.id} className="flex gap-3 text-xs">
-                {comment.author.avatar_url ? (
-                  <div className="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-border">
-                    <Image
-                      src={comment.author.avatar_url}
-                      alt={comment.author.name}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-secondary text-foreground font-bold flex items-center justify-center flex-shrink-0 border border-border">
-                    {comment.author.name.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-                <div className="flex-1 min-w-0 bg-secondary/40 p-2.5 rounded-2xl border border-border/50">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="font-bold text-foreground">@{comment.author.username}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-muted-foreground">
-                        {new Date(comment.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                      {dbUser?.id !== comment.author.id && dbUser && (
-                        <button
-                          onClick={() => openReportModal('comment', comment.id)}
-                          className="p-0.5 rounded hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors"
-                          title="Şikayet Et"
-                        >
-                          <Flag className="w-3 h-3" />
-                        </button>
-                      )}
+            comments.map((comment) => {
+              const isOwner = dbUser?.id === comment.author.id;
+              const isAdminOrEditor = ['admin', 'editor'].includes(dbUser?.role || '');
+
+              return (
+                <div key={comment.id} className="flex gap-3 text-xs">
+                  {comment.author.avatar_url ? (
+                    <div className="relative w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-border">
+                      <Image
+                        src={comment.author.avatar_url}
+                        alt={comment.author.name}
+                        fill
+                        className="object-cover"
+                      />
                     </div>
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-secondary text-foreground font-bold flex items-center justify-center flex-shrink-0 border border-border">
+                      {comment.author.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0 bg-secondary/40 p-2.5 rounded-2xl border border-border/50">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-bold text-foreground">@{comment.author.username}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(comment.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                        {(isOwner || isAdminOrEditor) && (
+                          <button
+                            onClick={() => handleDeleteComment(comment.id)}
+                            className="p-0.5 rounded hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors"
+                            title="Yorumu Sil"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                        {!isOwner && dbUser && (
+                          <button
+                            onClick={() => openReportModal('comment', comment.id)}
+                            className="p-0.5 rounded hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors"
+                            title="Şikayet Et"
+                          >
+                            <Flag className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-foreground/90 leading-relaxed break-words">{comment.content}</p>
                   </div>
-                  <p className="text-foreground/90 leading-relaxed break-words">{comment.content}</p>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
+
 
         {/* Bottom Input Area */}
         <div className="p-3 border-t border-border/80 bg-card">

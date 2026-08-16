@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { safeJsonLd } from '@/lib/json-ld';
 import ProjeDetayClient from './proje-detay-client';
 
 interface Props {
@@ -124,7 +125,7 @@ export default async function ProjeDetayPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       {/* Sunucu Tarafı İlk HTML ve AI Okunabilirlik Kapsayıcısı */}
